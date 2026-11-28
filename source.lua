@@ -1,5 +1,5 @@
--- THIS IS SKIDDED AS FUCK
--- tech kees editing the fucking game
+-- THIS IS SKIDDED AS FUCK (there's a bunch of spelling mistakes that break cmds, all sorts of different naming conventions, variables being misset, copy and paste hell, broken indentation, and more)
+-- tech keeps editing the fucking game
 
 -- No longer updated
 -- Read all the information below before viewing the source.
