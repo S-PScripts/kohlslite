@@ -3135,7 +3135,8 @@ if TextBox then
 				end
 			end
                         Remind("Un-KohlsLite Whitelisted "..player)
-                        table.insert(kl_wlst, player)
+						                        table.remove(kl_wlst, table.find(kl_wlst, player))
+
 		--	print("added...") debug msg
                 else
                         Remind(player.." was never KohlsLite whitelisted!")        
@@ -3647,7 +3648,7 @@ if TextBox then
        end
 
        if string.sub(msg:lower(), 1, #prefix + 10) == prefix..'unlockdown' then
-		Chat(prefix.."slock")
+		Chat(prefix.."unslock")
        end
 
 	if string.sub(msg:lower(), 1, #prefix + 6) == prefix..'tslock' then -- watered down timeout command
@@ -8525,7 +8526,7 @@ return
     end
 
     if string.sub(msg:lower(), 1, #prefix + 2) == prefix..'jp' then
-	if antis.antijump then antis.antjump = false end -- ppl who somehow forgot
+	if antis.antijump then antis.antijump = false end -- ppl who somehow forgot
         game.Players.LocalPlayer.Character.Humanoid.JumpPower = tonumber(string.sub(msg:lower(), #prefix + 4))
 	Remind("Modified your jumppower!")
     end
@@ -9359,7 +9360,7 @@ return
                 antisall.antihealthchange = true
                 Remind("Turned this anti on for others!")
         elseif args[2] == "all" then
-                antis.antihealthchange = true
+                antis.antihealthc = true
                 antisall.antihealthc = true
                 Remind("Turned this anti on for everyone!")
         else
@@ -9373,7 +9374,7 @@ return
                 antis.antihealthchange = false
                 Remind("Turned this anti off for you!")
         elseif args[2] == "others" then
-                antisall.antihealthchange = false
+                antisall.antihealthc = false
                 Remind("Turned this anti off for others!")
         elseif args[2] == "all" then
                 antis.antihealthchange = false
@@ -9428,7 +9429,7 @@ return
                 Remind("Turned this anti on for others!")
         elseif args[2] == "all" then
                 antis.antijump = true
-                antisall.aantijump = true
+                antisall.antijump = true
                 Remind("Turned this anti on for everyone!")
         else
                 Remind("Invalid argument: Must be me, others, or all")
@@ -12219,7 +12220,6 @@ connections[#connections + 1] =
 -- anti chat/msg-crash
 connections[#connections + 1] =
     game:GetService("RunService").RenderStepped:Connect(function()
-	while true do
         	task.wait(0.1)
                	if ws_antis.antichat == true then
                         Chat("m 😀😃😄😁😆😅😂🤣😭💀💀💀💀💀💀💀💀💀😀😃😄😁😆😅😂🤣😭💀💀💀💀💀💀💀💀💀😀😃😄😁😆😅😂🤣😭💀💀💀💀💀💀💀💀💀😀😃😄😁😆😅😂🤣😭💀💀💀💀💀💀💀💀💀😀😃😄😁😆😅😂🤣😭")
@@ -12228,7 +12228,6 @@ connections[#connections + 1] =
                 if antichatplr == true then
                         Chat("pm "..acplr.." 😀😃😄😁😆😅😂🤣😭💀💀💀💀💀💀💀💀💀😀😃😄😁😆😅😂🤣😭💀💀💀💀💀💀💀💀💀😀😃😄😁😆😅😂🤣😭💀💀💀💀💀💀💀💀💀😀😃😄😁😆😅😂🤣😭💀💀💀💀💀💀💀💀💀😀😃😄😁😆😅😂🤣😭")
                 end
-        end
 end)
 
 -- ANTIS FOR EVERYONE
