@@ -4,32 +4,49 @@ FC_ASM = true
 FC_MULTIPLER = 2
 
 selected = nil
-function getNextMovement(deltaTime)
-    if UserInputService:GetFocusedTextBox() then return CFrame.new() end 
+local controlModule = nil
+if IsOnMobile then
+	pcall(function()
+		controlModule = require(LocalPlayer.PlayerScripts:WaitForChild("PlayerModule"):WaitForChild("ControlModule"))
+	end)
+end
+
+local function getNextMovement(deltaTime)
+	if UserInputService:GetFocusedTextBox() then return CFrame.new() end
 
 	local nextMove = Vector3.new()
-	-- Left/Right
-	if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then
-		nextMove = nextMove + Vector3.new(-1, 0, 0)
+
+	if IsOnMobile and controlModule then
+		local moveVec = controlModule:GetMoveVector()
+		nextMove = nextMove + Vector3.new(moveVec.X, 0, moveVec.Z)
+	else
+		-- Left/Right
+		if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then
+			nextMove = nextMove + Vector3.new(-1, 0, 0)
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then
+			nextMove = nextMove + Vector3.new(1, 0, 0)
+		end
+		-- Forward/Back
+		if UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up) then
+			nextMove = nextMove + Vector3.new(0, 0, -1)
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.S) or UserInputService:IsKeyDown(Enum.KeyCode.Down) then
+			nextMove = nextMove + Vector3.new(0, 0, 1)
+		end
+		-- Up/Down
+		if UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsKeyDown(Enum.KeyCode.E) then
+			nextMove = nextMove + Vector3.new(0, 1, 0)
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.Q) then
+			nextMove = nextMove + Vector3.new(0, -1, 0)
+		end
 	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then
-		nextMove = nextMove + Vector3.new(1, 0, 0)
+
+	if nextMove.Magnitude > 1 then
+		nextMove = nextMove.Unit
 	end
-	-- Forward/Back
-	if UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up) then
-		nextMove = nextMove + Vector3.new(0, 0, -1)
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.S) or UserInputService:IsKeyDown(Enum.KeyCode.Down) then
-		nextMove = nextMove + Vector3.new(0, 0, 1)
-	end
-	-- Up/Down
-	if UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsKeyDown(Enum.KeyCode.E) then
-		nextMove = nextMove + Vector3.new(0, 1, 0)
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.Q) then
-		nextMove = nextMove + Vector3.new(0, -1, 0)
-	end
-    if nextMove.Magnitude > 0 then nextMove = nextMove.Unit end
+
 	return CFrame.new(nextMove * (FCSPEEDed * deltaTime))
 end
 
