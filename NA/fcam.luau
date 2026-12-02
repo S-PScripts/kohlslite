@@ -4,20 +4,20 @@ FC_ASM = true
 FC_MULTIPLER = 2
 
 selected = nil
-local controlModule = nil
+local FC_ControlModule = nil
 if IsOnMobile then
 	pcall(function()
-		controlModule = require(LocalPlayer.PlayerScripts:WaitForChild("PlayerModule"):WaitForChild("ControlModule"))
+		FC_ControlModule = require(LocalPlayer.PlayerScripts:WaitForChild("PlayerModule"):WaitForChild("ControlModule"))
 	end)
 end
 
-local function getNextMovement(deltaTime)
+function getNextMovement(deltaTime)
 	if UserInputService:GetFocusedTextBox() then return CFrame.new() end
 
 	local nextMove = Vector3.new()
 
-	if IsOnMobile and controlModule then
-		local moveVec = controlModule:GetMoveVector()
+	if IsOnMobile and FC_ControlModule then
+		local moveVec = FC_ControlModule:GetMoveVector()
 		nextMove = nextMove + Vector3.new(moveVec.X, 0, moveVec.Z)
 	else
 		-- Left/Right
