@@ -183,6 +183,7 @@ if getgenv().kohlsexecuted then
         Remind("You've already executed KohlsLite!") 
 end
 
+--[[
 if getgenv().ignorewronggame then
 	--
 else
@@ -211,6 +212,7 @@ else
 		return
 	end
 end
+]]
 
 clipboard_available = setclipboard or toclipboard or set_clipboard or (Clipboard and Clipboard.set) -- From Infinite Yield
 
