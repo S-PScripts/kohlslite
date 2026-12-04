@@ -3907,12 +3907,13 @@ end
 
 		for _, item in ipairs(tools) do
     			if item:IsA("Tool") then
-        			item.Parent = game.Players.LocalPlayer.Character
         			ic = ic + 1
         			local angle = (ic - 1) * (360 / tc) * (math.pi / 180)
         			local x = ex_settings.circrad * math.cos(angle)
         			local z = ex_settings.circrad * math.sin(angle)
         			item.GripPos = Vector3.new(x, 1, z) 
+		        			item.Parent = game.Players.LocalPlayer.Character
+
     			end
 		end
 
