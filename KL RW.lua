@@ -224,29 +224,6 @@ addcmd {
 	end
 }
 
-addcmd {
-    name = "joinlogs",
-	name_arg = "joinlogs <true/false>",
-    alias = {"jlogs"},
-    description = "Enables/disables join/leave logs",
-	func = function(sender, args)
-		local att = parse_boolean(args and args[1])
-
-		if att ~= nil then
-			if att == msettings.jlogs then
-				return notify("Join logs has already been " .. (msettings.jlogs and "enabled" or "disabled"))
-			end
-			msettings.jlogs = att
-			notify("Join logs has been " .. (msettings.jlogs and "enabled" or "disabled"))
-		elseif main_frame.legacyBehaviour then
-			msettings.jlogs = not ag_settings.aglogs
-			notify("Join logs has been " .. (msettings.jlogs and "enabled" or "disabled"))
-		else
-			notify("Please add the 2nd argument: true/false")
-		end
-	end
-}
-
 -- i don't want this to be 2000 lines of code like how kl was
 function resolve_targets(sender, target_str)
 	if not target_str or target_str == "me" then
@@ -408,6 +385,15 @@ register_bool_cmd(
 	"alogs <true/false>"
 )
 
+register_bool_cmd(
+	msettings, 
+	"joinlogs", 
+	"Join/leave logs", 
+	"Enables/disables join/leave logs", 
+	{"jlogs"},
+	"jlogs <true/false>"
+)
+
 addcmd {
     name = "kick",
 	name_arg = "kick",
@@ -465,6 +451,16 @@ function isGearWL(plr)
 	return plr == LocalPlayer or table.find(ag_settings.gearWhitelisted, plr.Name) ~= nil
 end
 
+function isBlockedTool(toolName)
+    if table.find(ag_settings.whiteListedGears, toolName) then
+        return false
+    end
+    if ag_settings.antigear then
+        return true
+    end
+    return ag_settings.blgears and table.find(ag_settings.bannedGears, toolName) ~= nil
+end
+
 function check_antigear(plr)
 	if isGearWL(plr) then return end
 	if not (ag_settings.antigear or ag_settings.blgears) then return end
@@ -474,7 +470,7 @@ function check_antigear(plr)
 	
 	if backpack then
 		for _, item in ipairs(backpack:GetChildren()) do
-			if item:IsA("Tool") and table.find(ag_settings.bannedGears, item.Name) and not table.find(ag_settings.whiteListedGears, item.Name) then
+			if item:IsA("Tool") and isBlockedTool(item) then
 				Chat("ungear " .. plr.Name)
 				if ag_settings.aglogs then
 					notify(plr.Name .. " had a blacklisted tool: " .. item.Name)
@@ -487,7 +483,7 @@ function check_antigear(plr)
 
 	if char then
 		for _, item in ipairs(char:GetChildren()) do
-			if item:IsA("Tool") and table.find(ag_settings.bannedGears, item.Name) and not table.find(ag_settings.whiteListedGears, item.Name) then
+			if item:IsA("Tool") and isBlockedTool(item) then
 				Chat("ungear " .. plr.Name)
 				if ag_settings.aglogs then
 					notify(plr.Name .. " had a blacklisted tool: " .. item.Name)
@@ -529,20 +525,20 @@ function build_gear_bl(plr)
 	end
 end
 
-function setupPlayer(plr, b)
+function setupPlayer(plr, sil)
 	if plr == LocalPlayer then return end
-	if msettings.joinlogs and not b then
+	if msettings.joinlogs and not sil then
 		print(plr.Name .. " joined the server.")
 		notify(plr.Name .. " joined the server.")
 	end
 
-	destroyPlayer(plr)
+	destroyPlayer(plr, true)
 	activeConnections[plr] = {}
 
 	build_gear_bl(plr)
 end
 
-function destroyPlayer(plr)
+function destroyPlayer(plr, sil)
 	if activeConnections[plr] then
 		for _, conn in ipairs(activeConnections[plr]) do
 			conn:Disconnect()
@@ -550,7 +546,7 @@ function destroyPlayer(plr)
 		activeConnections[plr] = nil
 	end
 
-	if msettings.joinlogs then
+	if msettings.joinlogs and not sil then
 		print(plr.Name .. " left the server.")
 		notify(plr.Name .. " left the server.")
 	end
