@@ -323,7 +323,7 @@ reg_plr_anti("jail")
 reg_plr_anti("punish")
 reg_plr_anti("kill")
 
-function register_bool_cmd(tbl, key, label, description, aliases, custom_arg)
+function register_bool_cmd(tbl, key, label, description, aliases, custom_arg, onToggle)
 	local cmd_name = type(key) == "table" and key[1] or key
 	local tbl_key  = type(key) == "table" and key[2] or key
 
@@ -349,6 +349,10 @@ function register_bool_cmd(tbl, key, label, description, aliases, custom_arg)
 			notify(label .. " has been " .. (tbl[tbl_key] and "enabled" or "disabled"))
 		end
 	}
+
+	if onToggle then
+        onToggle(tbl[tbl_key])
+    end
 end
 
 --[[
@@ -366,14 +370,16 @@ register_bool_cmd(
 	ag_settings, 
 	"antigear", -- the anti gear command enables/disables ag_settings.antigear
 	"Anti-gear", 
-	"Enables/disables anti-gear (prevent players from using any tools, unless whitelisted)"
+	"Enables/disables anti-gear (prevent players from using any tools, unless whitelisted)",
+	true
 )
 
 register_bool_cmd(
 	ag_settings,
 	{"bltools", "blgears"}, -- the bltools command enables/disables ag_settings.blgears
 	"Blacklisted tool access", 
-	"Enables/disables blacklisted tool access"
+	"Enables/disables blacklisted tool access",
+	true
 )
 
 register_bool_cmd(
@@ -493,6 +499,13 @@ function check_antigear(plr)
 			end
 		end
 	end
+end
+
+function scanAllPlayers(isEnabled)
+    if not isEnabled then return end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        check_antigear(plr)
+    end
 end
 
 function build_gear_bl(plr)
