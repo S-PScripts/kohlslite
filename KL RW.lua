@@ -45,11 +45,7 @@ local main_frame = {
 }
 
 -- Anti-X lists
-local antis_applied = {
-	antijail = {},
-	antipunish = {},
-	antikill = {},
-}
+local antis_applied = {}
 
 function prompt(msg)
     local choice = nil
@@ -320,9 +316,46 @@ addcmd {
 	end
 }
 
-reg_plr_anti("jail")
-reg_plr_anti("punish")
-reg_plr_anti("kill")
+local antiRules = {
+	kill      = { cmd = "reset",      cd = 0.6, fn = function(p, c, h) return h and h.Health <= 0 end },
+	jail      = { cmd = "unjail",     fn = function(p, c, h, f) return f and f:FindFirstChild(p.Name .. "'s jail") end },
+	punish    = { cmd = "unpunish",   fn = function(p) return Lighting:FindFirstChild(p.Name) end },
+	freeze    = { cmd = "thaw",       fn = function(p, c) return c and c:FindFirstChild("ice") end },
+	fire      = { cmd = "unfire",     fn = function(p, c, h, f, t) return t and t:FindFirstChild("Fire") end },
+	glow      = { cmd = "unglow",     fn = function(p, c, h, f, t) return t and t:FindFirstChild("PointLight") end },
+	ff        = { cmd = "unff",       fn = function(p, c) return c and c:FindFirstChild("ForceField") end },
+	dog       = { cmd = "undog",      fn = function(p, c) return c and c:FindFirstChildWhichIsA("Seat", true) end },
+	clone     = { cmd = "unclone",    fn = function(p, c, h, f) return f and f:FindFirstChild(p.Name) end },
+	addon     = { cmd = "reset",      cd = 0.6, fn = function(p, c)
+		local a = c and c:FindFirstChild("Addon")
+		if a then a:Destroy() return true end
+		return false
+	end },
+	name      = { cmd = "unname",     fn = function(p, c) return c and c:FindFirstChildOfClass("Model") end },
+	char      = { cmd = "unchar",     fn = function(p) return p.UserId ~= p.CharacterAppearanceId end },
+	particles = { cmd = "unparticle", fn = function(p, c, h, f, t) return t and t:FindFirstChildOfClass("ParticleEmitter") end },
+	smoke     = { cmd = "unsmoke",    fn = function(p, c, h, f, t) return t and t:FindFirstChildOfClass("Smoke") end },
+	sparkles  = { cmd = "unsparkles", fn = function(p, c, h, f, t) return t and t:FindFirstChildOfClass("Sparkles") end },
+	spin      = { cmd = "unspin",     fn = function(p, c, h, f, t) return t and t:FindFirstChild("SPINNER") end },
+	swag      = { cmd = "normal",     fn = function(p, c) return c and c:FindFirstChild("EpicCape") end },
+	size      = { cmd = "unsize",     fn = function(p, c, h, f, t) return t and math.abs(t.Size.Y - 2) > 0.05 end },
+	sit       = { cmd = "unsit",      fn = function(p, c, h) return h and h.Sit end },
+	stun      = { cmd = "unstun",     fn = function(p, c, h) return h and h.PlatformStand end },
+	seizure   = { cmd = "unseizure",  fn = function(p, c) return c and c:FindFirstChild("Seizure") end },
+	rocket    = { cmd = "reset",      cd = 0.6, fn = function(p, c) return c and c:FindFirstChild("Rocket") end },
+	fly 	  = { cmd = "unfly", postCmd = "clip", fn = function(p, c, h)
+    	return c and not c:FindFirstChild("Seizure") and h and h:GetState().Name == "PlatformStanding"
+	end },
+	health    = { cmd = "health",     arg = " 100", fn = function(p, c, h) return h and h.Health > 0 and math.abs(h.Health - 100) > 0.1 end },
+	jump      = { cmd = "normaljump", fn = function(p, c, h) return h and math.abs(h.JumpPower - 50) > 0.1 end },
+	speed     = { cmd = "speed",      arg = " 16", fn = function(p, c, h) return h and math.abs(h.WalkSpeed - 16) > 0.1 end },
+	setgrav   = { cmd = "respawn",    cd = 0.6, fn = function(p, c, h, f, t) return t and t:FindFirstChildOfClass("BodyForce") end },
+}
+
+for antiName in pairs(antiRules) do
+	antis_applied["anti" .. antiName] = {}
+	reg_plr_anti(antiName)
+end
 
 function canTriggerAnti(key, plrName, cd)
 	local id = key .. "_" .. plrName
@@ -349,30 +382,23 @@ anti_loop = RunService.Heartbeat:Connect(function()
 	lastAntiCheck = now
 	local adminFolder = getAdminFolder()
 
-		-- Anti-Kill
-		for _, plrName in ipairs(antis_applied.antikill) do
+	for antiName, rule in pairs(antiRules) do
+		local key = "anti" .. antiName
+		for _, plrName in ipairs(antis_applied[key]) do
 			local plr = Players:FindFirstChild(plrName)
-			local hum = plr and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
-			if hum and hum.Health <= 0 and canTriggerAnti("antikill", plrName, 0.6) then
-				Chat("reset " .. plrName)
-			end
-		end
-
-		-- Anti-Jail
-		if adminFolder then
-			for _, plrName in ipairs(antis_applied.antijail) do
-				if adminFolder:FindFirstChild(plrName .. "'s jail") and canTriggerAnti("antijail", plrName, 0.5) then
-					Chat("unjail " .. plrName)
+			if plr then
+				local char = plr.Character
+				local hum = char and char:FindFirstChildOfClass("Humanoid")
+				local torso = char and (char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
+				if rule.fn(plr, char, hum, adminFolder, torso) and canTriggerAnti(key, plrName, rule.cd) then
+					Chat(rule.cmd .. " " .. plrName)
 				end
 			end
 		end
+	end
 
-		-- Anti-Punish
-		for _, plrName in ipairs(antis_applied.antipunish) do
-			if Lighting:FindFirstChild(plrName) and canTriggerAnti("antipunish", plrName, 0.5) then
-				Chat("unpunish " .. plrName)
-			end
-		end
+	if rule.postCmd then
+    	Chat(rule.postCmd .. " " .. plrName)
 	end
 end)
 
