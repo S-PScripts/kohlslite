@@ -346,13 +346,13 @@ function register_bool_cmd(tbl, key, label, description, aliases, custom_arg, on
 				return notify("Please add the 2nd argument: true/false")
 			end
 
+			if onToggle then
+        		onToggle(tbl[tbl_key])
+    		end
+
 			notify(label .. " has been " .. (tbl[tbl_key] and "enabled" or "disabled"))
 		end
 	}
-
-	if onToggle then
-        onToggle(tbl[tbl_key])
-    end
 end
 
 --[[
@@ -371,6 +371,8 @@ register_bool_cmd(
 	"antigear", -- the anti gear command enables/disables ag_settings.antigear
 	"Anti-gear", 
 	"Enables/disables anti-gear (prevent players from using any tools, unless whitelisted)",
+	nil,
+	nil,
 	true
 )
 
@@ -379,6 +381,8 @@ register_bool_cmd(
 	{"bltools", "blgears"}, -- the bltools command enables/disables ag_settings.blgears
 	"Blacklisted tool access", 
 	"Enables/disables blacklisted tool access",
+	nil,
+	nil,
 	true
 )
 
