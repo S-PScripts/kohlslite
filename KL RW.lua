@@ -318,10 +318,16 @@ addcmd {
 	end
 }
 
--- power of Gemini
 reg_plr_anti("jail")
 reg_plr_anti("punish")
 reg_plr_anti("kill")
+
+function scanAllPlayers(isEnabled)
+    if not isEnabled then return end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        check_antigear(plr)
+    end
+end
 
 function register_bool_cmd(tbl, key, label, description, aliases, custom_arg, onToggle)
 	local cmd_name = type(key) == "table" and key[1] or key
@@ -373,7 +379,7 @@ register_bool_cmd(
 	"Enables/disables anti-gear (prevent players from using any tools, unless whitelisted)",
 	nil,
 	nil,
-	true
+	scanAllPlayers
 )
 
 register_bool_cmd(
@@ -383,7 +389,7 @@ register_bool_cmd(
 	"Enables/disables blacklisted tool access",
 	nil,
 	nil,
-	true
+	scanAllPlayers
 )
 
 register_bool_cmd(
@@ -503,13 +509,6 @@ function check_antigear(plr)
 			end
 		end
 	end
-end
-
-function scanAllPlayers(isEnabled)
-    if not isEnabled then return end
-    for _, plr in ipairs(Players:GetPlayers()) do
-        check_antigear(plr)
-    end
 end
 
 function build_gear_bl(plr)
