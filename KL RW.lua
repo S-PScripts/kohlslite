@@ -470,7 +470,7 @@ function check_antigear(plr)
 	
 	if backpack then
 		for _, item in ipairs(backpack:GetChildren()) do
-			if item:IsA("Tool") and isBlockedTool(item) then
+			if item:IsA("Tool") and isBlockedTool(item.Name) then
 				Chat("ungear " .. plr.Name)
 				if ag_settings.aglogs then
 					notify(plr.Name .. " had a blacklisted tool: " .. item.Name)
@@ -483,7 +483,7 @@ function check_antigear(plr)
 
 	if char then
 		for _, item in ipairs(char:GetChildren()) do
-			if item:IsA("Tool") and isBlockedTool(item) then
+			if item:IsA("Tool") and isBlockedTool(item.Name) then
 				Chat("ungear " .. plr.Name)
 				if ag_settings.aglogs then
 					notify(plr.Name .. " had a blacklisted tool: " .. item.Name)
@@ -575,7 +575,7 @@ antigear_ws = workspace.DescendantAdded:Connect(function(obj)
 				end
 				return
 			end
-			if ag_settings.blgears and table.find(ag_settings.bannedGears, obj.Name) then
+			if ag_settings.blgears and isBlockedTool(obj.Name) then
 				Chat("ungear others"); Chat("clr")
 				if ag_settings.aglogs then
 					notify("Blacklisted tool found on workspace: " .. obj.Name)
