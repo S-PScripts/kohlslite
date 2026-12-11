@@ -495,7 +495,6 @@ function check_antigear(plr)
 	end
 end
 
-
 function build_gear_bl(plr)
 	local function hookBackpack(bp)
 		if not bp:IsA("Backpack") then return end
@@ -567,19 +566,11 @@ antigear_ws = workspace.DescendantAdded:Connect(function(obj)
 				return
 			end
 
-			if ag_settings.antigear then
+			if isBlockedTool(obj.Name) then
 				Chat("ungear others"); Chat("clr")
 				if ag_settings.aglogs then
-					notify("Tool found on workspace with anti-gear on.")
-					print("Tool found on workspace with anti-gear on.")
-				end
-				return
-			end
-			if ag_settings.blgears and isBlockedTool(obj.Name) then
-				Chat("ungear others"); Chat("clr")
-				if ag_settings.aglogs then
-					notify("Blacklisted tool found on workspace: " .. obj.Name)
-					print("Blacklisted tool found on workspace: " .. obj.Name)
+					notify("Blocked tool found on workspace: " .. obj.Name)
+					print("Blocked tool found on workspace: " .. obj.Name)
 				end
 			end
 		end)
