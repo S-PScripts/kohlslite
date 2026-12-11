@@ -117,6 +117,10 @@ local function getPlayer(plr)
 		end
 	end
 
+	if plr == "me" then
+		return LocalPlayer
+	end
+	
 	return nil
 end
 
@@ -525,9 +529,9 @@ function build_gear_bl(plr)
 	end
 end
 
-function setupPlayer(plr)
+function setupPlayer(plr, b)
 	if plr == LocalPlayer then return end
-	if msettings.joinlogs then
+	if msettings.joinlogs and not b then
 		print(plr.Name .. " joined the server.")
 		notify(plr.Name .. " joined the server.")
 	end
@@ -553,7 +557,7 @@ function destroyPlayer(plr)
 end
 
 for _, v in ipairs(Players:GetPlayers()) do
-	setupPlayer(v)
+	setupPlayer(v, true)
 end
 
 plrAdded = Players.PlayerAdded:Connect(setupPlayer)
