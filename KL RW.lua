@@ -15,8 +15,10 @@ TextChatService = game:GetService("TextChatService")
 RunService = game:GetService("RunService")
 StarterGui = game:GetService("StarterGui")
 LocalPlayer = Players.LocalPlayer
+Lighting = game:GetService("Lighting")
 
 local activeConnections = {}
+local antiCooldowns = {}
 
 -- anti gear settings
 local ag_settings = {
@@ -321,6 +323,58 @@ addcmd {
 reg_plr_anti("jail")
 reg_plr_anti("punish")
 reg_plr_anti("kill")
+
+function canTriggerAnti(key, plrName, cd)
+	local id = key .. "_" .. plrName
+	local now = os.clock()
+	if antiCooldowns[id] and (now - antiCooldowns[id]) < (cd or 0.5) then
+		return false
+	end
+	antiCooldowns[id] = now
+	return true
+end
+
+function getAdminFolder()
+	for _, child in ipairs(workspace.Terrain:GetChildren()) do
+		local folder = child:FindFirstChild("Folder")
+		if folder then return folder end
+	end
+	return nil
+end
+
+local lastAntiCheck = 0
+anti_loop = RunService.Heartbeat:Connect(function()
+	local now = os.clock()
+	if (now - lastAntiCheck) < 0.1 then return end
+	lastAntiCheck = now
+	local adminFolder = getAdminFolder()
+
+		-- Anti-Kill
+		for _, plrName in ipairs(antis_applied.antikill) do
+			local plr = Players:FindFirstChild(plrName)
+			local hum = plr and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health <= 0 and canTriggerAnti("antikill", plrName, 0.6) then
+				Chat("reset " .. plrName)
+			end
+		end
+
+		-- Anti-Jail
+		if adminFolder then
+			for _, plrName in ipairs(antis_applied.antijail) do
+				if adminFolder:FindFirstChild(plrName .. "'s jail") and canTriggerAnti("antijail", plrName, 0.5) then
+					Chat("unjail " .. plrName)
+				end
+			end
+		end
+
+		-- Anti-Punish
+		for _, plrName in ipairs(antis_applied.antipunish) do
+			if Lighting:FindFirstChild(plrName) and canTriggerAnti("antipunish", plrName, 0.5) then
+				Chat("unpunish " .. plrName)
+			end
+		end
+	end
+end)
 
 function scanAllPlayers(isEnabled)
     if not isEnabled then return end
