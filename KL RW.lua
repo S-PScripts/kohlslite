@@ -392,13 +392,12 @@ anti_loop = RunService.Heartbeat:Connect(function()
 				local torso = char and (char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
 				if rule.fn(plr, char, hum, adminFolder, torso) and canTriggerAnti(key, plrName, rule.cd) then
 					Chat(rule.cmd .. " " .. plrName)
+					if rule.postCmd then
+						Chat(rule.postCmd .. " " .. plrName)
+					end
 				end
 			end
 		end
-	end
-
-	if rule.postCmd then
-    	Chat(rule.postCmd .. " " .. plrName)
 	end
 end)
 
@@ -510,8 +509,8 @@ addcmd {
     alias = {"cmds"},
     description = "Prints command list",
     func = function(sender, args)
-		for _, v in commands do
-			if _ == v.name:lower() then
+		for k, v in pairs(commands) do
+			if k == v.name:lower() then
 				print(v.name_arg .. " - " .. v.description)
 			end
 		end
@@ -614,7 +613,10 @@ function build_gear_bl(plr)
 		if bp then hookBackpack(bp) end
 	end
 
-	table.insert(activeConnections[plr], plr.CharacterAdded:Connect(hookCharacter))
+	if activeConnections[plr] then
+		table.insert(activeConnections[plr], plr.CharacterAdded:Connect(hookCharacter))
+	end
+	
 	if plr.Character then
 		task.spawn(hookCharacter, plr.Character)
 	end
