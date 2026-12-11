@@ -606,7 +606,7 @@ function gearban_player(plr)
     LocalPlayer.Character.HumanoidRootPart.CFrame = pos
     Chat("ungear me")
 
-	notify("Succesfully gearbanned ".. plr.Name)
+	notify("Successfully gearbanned ".. plr.Name)
 end
 
 function ungearban_player(plr)
@@ -631,7 +631,7 @@ function ungearban_player(plr)
     LocalPlayer.Character.HumanoidRootPart.CFrame = pos
     Chat("ungear me")
 
-	notify("Succesfully ungearbanned ".. plr.Name)
+	notify("Successfully ungearbanned ".. plr.Name)
 end
 
 notify(SCRIPTNAME .. KLVERSION .. " EXECUTED SUCCESSFULLY.")
