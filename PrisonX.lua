@@ -1,4 +1,4 @@
--- PrisonX v1.33 by TS2021 [OPEN-SOURCE]
+-- PrisonX v1.35 by TS2021 [OPEN-SOURCE]
 -- Not updated constantly
 
 --[[
@@ -143,7 +143,7 @@ local function Notify(text, time)
     end)
 end
 
-local version = "v1.33"
+local version = "v1.35"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
@@ -151,7 +151,7 @@ local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 local Window = Rayfield:CreateWindow({
     Name = "PrisonX",
     Icon = nil,
-    LoadingTitle = "PrisonX v1.33",
+    LoadingTitle = "PrisonX "..version,
     LoadingSubtitle = "Created by TS2021",
     ConfigurationSaving = {
         Enabled = false,
@@ -771,12 +771,10 @@ local function serverban(target)
     Notify("Tracking: " .. target.Name)
 
     currentConnection = RunService.Heartbeat:Connect(function()
-        -- Fetch target parts inside the loop to ensure they are updated constantly if they respawn/change
         local currentTargetChar = target.Character
         local targetRoot = currentTargetChar and currentTargetChar:FindFirstChild("HumanoidRootPart")
         local targetHumanoid = currentTargetChar and currentTargetChar:FindFirstChildOfClass("Humanoid")
 
-        -- DEATH + VALIDITY CHECK
         if not currentTargetChar or not targetRoot or not wheel or not car or not localChar or not localRoot 
            or (targetHumanoid and targetHumanoid.Health <= 0) 
            or (localHumanoid and localHumanoid.Health <= 0) then
@@ -787,19 +785,16 @@ local function serverban(target)
             return
         end
 
-        -- Disable local collisions
         for _, part in pairs(localChar:GetDescendants()) do
             if part:IsA("BasePart") then
                 part.CanCollide = false
             end
         end
 
-        -- CALCULATE LATENCY INTERPOLATION PREDICTION
         local targetVelocity = targetRoot.AssemblyLinearVelocity
         local predictedPosition = targetRoot.Position + (targetVelocity * predictionScale)
         local predictedCFrame = CFrame.new(predictedPosition) * (targetRoot.CFrame - targetRoot.Position)
 
-        -- TOUGHNESS / TOUCH CHECK
         local actualDistance = (wheel.Position - targetRoot.Position).Magnitude
         local touchThreshold = (wheel.Size.Y / 2) + (targetRoot.Size.Y / 2) + 0.5 
 
@@ -811,33 +806,46 @@ local function serverban(target)
             wheel.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
         end
 
-        -- Snap position every single frame continuous update
         localRoot.CFrame = predictedCFrame * CFrame.new(0, -1.5, 0)
         localRoot.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
         wheel.CFrame = predictedCFrame
 	end)
 end
 
-tms = 100
+-- speed changer
+local tms = 100
+local accelRate = 3
+local newspcon
+
 function speedSwitch(scr, tz)
 	local targetMaxSpeed = scr
-	if newspcon then newspcon:Disconnect() newspcon = nil end
+	if newspcon then 
+		newspcon:Disconnect() 
+		newspcon = nil 
+	end
 	if not tz then return end
-	newspcon = RunService.Heartbeat:Connect(function()
-    	local char = LocalPlayer.Character
-    	local hum = char and char:FindFirstChildWhichIsA("Humanoid")
-    	local seat = hum and hum.SeatPart
-    
-    	if seat and seat:IsA("VehicleSeat") and seat.ThrottleFloat ~= 0 then
-        	local currentVel = seat.AssemblyLinearVelocity
-        	local forwardDir = seat.CFrame.LookVector
-        	local forwardSpeed = currentVel:Dot(forwardDir)
-        
-        	if seat.ThrottleFloat > 0 and forwardSpeed > 10 and forwardSpeed < targetMaxSpeed then
-            	local boost = forwardDir * (targetMaxSpeed - forwardSpeed) * 0.05
-            	seat.AssemblyLinearVelocity = currentVel + boost
-        	end
-    	end
+
+	newspcon = RunService.Heartbeat:Connect(function(dt)
+		local char = LocalPlayer.Character
+		local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+		local seat = hum and hum.SeatPart
+
+		if seat and seat:IsA("VehicleSeat") then
+			local root = seat.AssemblyRootPart or seat
+			local currentVel = root.AssemblyLinearVelocity
+			local forwardDir = seat.CFrame.LookVector
+			local forwardSpeed = currentVel:Dot(forwardDir)
+
+			if seat.ThrottleFloat > 0 and forwardSpeed > 2 and forwardSpeed < targetMaxSpeed then
+				local alpha = 1 - math.exp(-accelRate * dt)
+				local speedDiff = (targetMaxSpeed - forwardSpeed) * seat.ThrottleFloat
+				local boost = forwardDir * (speedDiff * alpha)
+				
+				local downforce = Vector3.new(0, -0.5 * (forwardSpeed / targetMaxSpeed), 0)
+				
+				root.AssemblyLinearVelocity = currentVel + boost + downforce
+			end
+		end
 	end)
 end
 
