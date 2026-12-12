@@ -1189,83 +1189,6 @@ end
 
 ----------------------------------------------------------------------------------------
 
-function die()
-	Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
-end
-
-function piss(wspeed, jpower)
-	task.wait(3)
-	LocalPlayer.Character:WaitForChild("Humanoid").WalkSpeed = wspeed -- W SPEED? :O
-	LocalPlayer.Character:WaitForChild("Humanoid").JumpPower = jpower
-end
-
-CONTI = true
-gwak = false
-
--- Anti Arrest and Anti Tase
-LocalPlayer.CharacterAdded:Connect(function(char)
-	local humanoid = char:WaitForChild("Humanoid")
-	local animator = humanoid:WaitForChild("Animator")
-
-	animator.AnimationPlayed:Connect(function(des)
-		-- Anti Arrest
-		if settings.antiarrest and des.Animation.AnimationId == "rbxassetid://287112271" then
-		--	des:Stop()
-		--	des:Destroy()
-        --  StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
-
-        --  local wspeed = normalWS
-		--	local jpower = normalJP
-			local Humanoid = LocalPlayer.Character:WaitForChild("Humanoid")
-			Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
-				
-			local cpos = char:WaitForChild("HumanoidRootPart").CFrame
-			local wascriminal = (LocalPlayer.TeamColor.Name == "Really red")
-				
-			LocalPlayer.CharacterAdded:Wait()
-			repeat task.wait() until LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-			task.wait(0.1)
-			CONTI = false
-
-			if settings.autoguns then
-				repeat task.wait() until gwak
-			end
-					
-			if wascriminal then
-				SwitchToCriminalAndReturn(false, cpos) -- really slow
-			else
-               tpto(cpos)
-			end
-			CONTI = true
-
-			--task.delay(0, function()
-			--	humanoid.WalkSpeed = wspeed
-			--	humanoid.JumpPower = jpower
-			-- end) ]]
-		end
-
-		-- Anti Tase
-		if settings.antitase and des.Animation.AnimationId == "rbxassetid://279227693" then
-			local nbgui = LocalPlayer.PlayerGui.Home.hud.BackpackUI
-			des:Stop()
-			des:Destroy()
-			LocalPlayer.Character.Humanoid.PlatformStand = false
-            LocalPlayer.Character.Humanoid.Sit = false
-            nbgui.Visible = true
-			local wspeed = normalWS
-			local jpower = normalJP
-			hbeat:Wait()
-			humanoid.WalkSpeed = wspeed
-			humanoid.JumpPower = jpower
-			fixTools()
-			piss(wspeed, jpower)
-			task.delay(0.2, fixTools)
-		end
-	end)
-end)
-
-----------------------------------------------------------------------------------------
-
 local UIS = game:GetService("UserInputService")
 
 UIS.InputBegan:Connect(function(input, gp)
@@ -1426,6 +1349,88 @@ end
 
 ----------------------------------------------------------------------------------------
 
+function die()
+	local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum:ChangeState(Enum.HumanoidStateType.Dead)
+	end
+end
+
+function piss(wspeed, jpower)
+	task.wait(3)
+	LocalPlayer.Character:WaitForChild("Humanoid").WalkSpeed = wspeed -- W SPEED? :O
+	LocalPlayer.Character:WaitForChild("Humanoid").JumpPower = jpower
+end
+
+local deapos = nil
+CONTI = true
+gwak = false
+
+-- Anti Arrest and Anti Tase
+LocalPlayer.CharacterAdded:Connect(function(char)
+	local humanoid = char:WaitForChild("Humanoid")
+	local animator = humanoid:WaitForChild("Animator")
+
+	animator.AnimationPlayed:Connect(function(des)
+		-- Anti Arrest
+		if settings.antiarrest and des.Animation.AnimationId == "rbxassetid://287112271" then
+		--	des:Stop()
+		--	des:Destroy()
+        --  StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
+
+        --  local wspeed = normalWS
+		--	local jpower = normalJP
+			CONTI = false 
+			local Humanoid = LocalPlayer.Character:WaitForChild("Humanoid")
+			Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
+				
+			local cpos = char:WaitForChild("HumanoidRootPart").CFrame
+			local wascriminal = (LocalPlayer.TeamColor.Name == "Really red")
+				
+			LocalPlayer.CharacterAdded:Wait()
+			repeat task.wait() until LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+			task.wait(0.1)
+			CONTI = false
+
+			if settings.autoguns then
+				repeat task.wait() until gwak
+			end
+					
+			if wascriminal then
+				SwitchToCriminalAndReturn(false, cpos) -- really slow
+			else
+               tpto(cpos)
+			end
+			CONTI = true
+
+			--task.delay(0, function()
+			--	humanoid.WalkSpeed = wspeed
+			--	humanoid.JumpPower = jpower
+			-- end) ]]
+		end
+
+		-- Anti Tase
+		if settings.antitase and des.Animation.AnimationId == "rbxassetid://279227693" then
+			local nbgui = LocalPlayer.PlayerGui.Home.hud.BackpackUI
+			des:Stop()
+			des:Destroy()
+			LocalPlayer.Character.Humanoid.PlatformStand = false
+            LocalPlayer.Character.Humanoid.Sit = false
+            nbgui.Visible = true
+			local wspeed = normalWS
+			local jpower = normalJP
+			hbeat:Wait()
+			humanoid.WalkSpeed = wspeed
+			humanoid.JumpPower = jpower
+			fixTools()
+			piss(wspeed, jpower)
+			task.delay(0.2, fixTools)
+		end
+	end)
+end)
+
+----------------------------------------------------------------------------------------
+
 -- Snack Noclip (based off hmza's)
 local lastMoveTime = 0
 local lastJumpTime = 0
@@ -1479,9 +1484,7 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
-local deapos = nil
-
-LocalPlayer.CharacterAdded:Connect(function(char)
+local function onCharacterAdded(char)
     gchr = char
     ghum = char:WaitForChild("Humanoid")
     local grp = char:WaitForChild("HumanoidRootPart")
@@ -1491,17 +1494,24 @@ LocalPlayer.CharacterAdded:Connect(function(char)
             deapos = grp.CFrame
         end
     end)
-end)
+end
+
+LocalPlayer.CharacterAdded:Connect(onCharacterAdded)
+if LocalPlayer.Character then
+    onCharacterAdded(LocalPlayer.Character)
+end
 
 ----------------------------------------------------------------------------------------
 
 -- Spam Open Doors
-local Keycard = Character:FindFirstChild("Key card")
-local kcopener = Character["Right Arm"]
-
 local function touch(hb)
-    firetouchinterest(kcopener, hb, 0)
-    firetouchinterest(kcopener, hb, 1)
+    local char = LocalPlayer.Character
+    local kcopener = char and char:FindFirstChild("Right Arm")
+	-- local Keycard = char:FindFirstChild("Key card")
+    if kcopener and hb then
+        firetouchinterest(kcopener, hb, 0)
+        firetouchinterest(kcopener, hb, 1)
+    end
 end
 
 -- stop fence top killing you
@@ -1548,7 +1558,8 @@ LocalPlayer.CharacterAdded:Connect(function(char)
 	end
 
 	if settings.reback and settings.autoguns == false then
-		if CONTI then
+		if CONTI and deapos then
+			task.wait(0.1)
 			tpto(deapos)
 		end
 	end
@@ -1560,7 +1571,7 @@ end)
 DELAY_AFTER_SPAWN = 1
 RunService.Heartbeat:Connect(function()
     if not hrp then return end -- wait until HumanoidRootPart exists
-  
+
 	-- No doors
     if settings.nodoors then
         NoDoors()
@@ -1574,7 +1585,12 @@ RunService.Heartbeat:Connect(function()
 	if os.clock() - lst < DELAY_AFTER_SPAWN then
         return
     end
-		
+
+	local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health > 0 then
+		deapos = hrp.CFrame
+	end
+	
     -- Auto guns
     if settings.autoguns and tring == false then
 		tring = true
