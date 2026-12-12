@@ -822,7 +822,7 @@ tms = 100
 function speedSwitch(scr, tz)
 	local targetMaxSpeed = scr
 	if newspcon then newspcon:Disconnect() newspcon = nil end
-	if tz then return end
+	if not tz then return end
 	newspcon = RunService.Heartbeat:Connect(function()
     	local char = LocalPlayer.Character
     	local hum = char and char:FindFirstChildWhichIsA("Humanoid")
