@@ -1579,10 +1579,11 @@ RunService.Heartbeat:Connect(function()
     if settings.autoguns and tring == false then
 		tring = true
 
+		local localOldHRP
 		if settings.reback then
-        	local localOldHRP = deapos
+        	localOldHRP = deapos
 		else
-			local localOldHRP = hrp.CFrame
+			localOldHRP = hrp.CFrame
 		end
 			
         local pickedGuns = 0
@@ -2899,7 +2900,6 @@ OtherTab:CreateSlider({
 	end,
 })
 
-OtherTab:CreateSection("Map Related")
 OtherTab:CreateToggle({
     Name = "Use Max Speed",
     CurrentValue = false,
