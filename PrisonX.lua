@@ -1479,18 +1479,18 @@ RunService.RenderStepped:Connect(function()
     end
 end)
 
+local deapos = nil
+
 LocalPlayer.CharacterAdded:Connect(function(char)
     gchr = char
     ghum = char:WaitForChild("Humanoid")
---    grp = char:WaitForChild("HumanoidRootPart")
-end)
+    local grp = char:WaitForChild("HumanoidRootPart")
 
-local deapos = nil
-Humanoid.Died:Connect(function()
-    local rp = Character:FindFirstChild("HumanoidRootPart")
-    if rp then
-        deapos = rp.CFrame
-    end
+    ghum.Died:Connect(function()
+        if grp then
+            deapos = grp.CFrame
+        end
+    end)
 end)
 
 ----------------------------------------------------------------------------------------
