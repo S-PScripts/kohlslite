@@ -818,29 +818,28 @@ local function serverban(target)
 	end)
 end
 
---[[
-local RunService = game:GetService("RunService")
-local player = game:GetService("Players").LocalPlayer
-local targetMaxSpeed = 160 -- Change this to your desired top speed
-
-RunService.Heartbeat:Connect(function()
-    local char = player.Character
-    local hum = char and char:FindFirstChildWhichIsA("Humanoid")
-    local seat = hum and hum.SeatPart
+tms = 100
+function speedSwitch(scr, tz)
+	local targetMaxSpeed = scr
+	if newspcon then newspcon:Disconnect() newspcon = nil end
+	if tz then return end
+	newspcon = RunService.Heartbeat:Connect(function()
+    	local char = LocalPlayer.Character
+    	local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+    	local seat = hum and hum.SeatPart
     
-    if seat and seat:IsA("VehicleSeat") and seat.ThrottleFloat ~= 0 then
-        local currentVel = seat.AssemblyLinearVelocity
-        local forwardDir = seat.CFrame.LookVector
-        local forwardSpeed = currentVel:Dot(forwardDir)
+    	if seat and seat:IsA("VehicleSeat") and seat.ThrottleFloat ~= 0 then
+        	local currentVel = seat.AssemblyLinearVelocity
+        	local forwardDir = seat.CFrame.LookVector
+        	local forwardSpeed = currentVel:Dot(forwardDir)
         
-        -- Gently push the car up to targetMaxSpeed while keeping gravity/vertical velocity intact
-        if seat.ThrottleFloat > 0 and forwardSpeed > 10 and forwardSpeed < targetMaxSpeed then
-            local boost = forwardDir * (targetMaxSpeed - forwardSpeed) * 0.05
-            seat.AssemblyLinearVelocity = currentVel + boost
-        end
-    end
-end)
-]]
+        	if seat.ThrottleFloat > 0 and forwardSpeed > 10 and forwardSpeed < targetMaxSpeed then
+            	local boost = forwardDir * (targetMaxSpeed - forwardSpeed) * 0.05
+            	seat.AssemblyLinearVelocity = currentVel + boost
+        	end
+    	end
+	end)
+end
 
 ----------------------------------------------------------------------------------------
 local MAX_SPEED = 50
@@ -2885,6 +2884,28 @@ OtherTab:CreateToggle({
     Callback = function(Value)
         settings.htrees = Value
 		htrees(settings.htrees)
+    end,
+})
+
+OtherTab:CreateSlider({
+	Name = "Max Car Speed",
+	CurrentValue = 100,
+	Range = {50, 200},
+	Increment = 1,
+	Suffix = "",
+	Flag = "CarSpeedSlider",
+	Callback = function(Value)
+		tms = Value
+	end,
+})
+
+OtherTab:CreateSection("Map Related")
+OtherTab:CreateToggle({
+    Name = "Use Max Speed",
+    CurrentValue = false,
+    Flag = "CSpeedToggle",
+    Callback = function(Value)
+		speedSwitch(tms, Value)
     end,
 })
 
