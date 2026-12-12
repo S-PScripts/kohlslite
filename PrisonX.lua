@@ -817,6 +817,31 @@ local function serverban(target)
         wheel.CFrame = predictedCFrame
 	end)
 end
+
+--[[
+local RunService = game:GetService("RunService")
+local player = game:GetService("Players").LocalPlayer
+local targetMaxSpeed = 160 -- Change this to your desired top speed
+
+RunService.Heartbeat:Connect(function()
+    local char = player.Character
+    local hum = char and char:FindFirstChildWhichIsA("Humanoid")
+    local seat = hum and hum.SeatPart
+    
+    if seat and seat:IsA("VehicleSeat") and seat.ThrottleFloat ~= 0 then
+        local currentVel = seat.AssemblyLinearVelocity
+        local forwardDir = seat.CFrame.LookVector
+        local forwardSpeed = currentVel:Dot(forwardDir)
+        
+        -- Gently push the car up to targetMaxSpeed while keeping gravity/vertical velocity intact
+        if seat.ThrottleFloat > 0 and forwardSpeed > 10 and forwardSpeed < targetMaxSpeed then
+            local boost = forwardDir * (targetMaxSpeed - forwardSpeed) * 0.05
+            seat.AssemblyLinearVelocity = currentVel + boost
+        end
+    end
+end)
+]]
+
 ----------------------------------------------------------------------------------------
 local MAX_SPEED = 50
 local isSitting = false
