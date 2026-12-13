@@ -3,6 +3,7 @@
 -- How KohlsLite should have been if I was smart
 -- NOTE: This will NOT be a full remake as that would genuinely take MONTHS
 -- VIBE-CODED
+-- Hello
 
 if not game:IsLoaded() then game.Loaded:Wait() end
 
