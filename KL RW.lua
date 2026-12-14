@@ -788,12 +788,14 @@ function touchPad(part, head)
 end
 
 function Regen()
-	if fireclickdetector and workspace.Terrain[GAMEFOLDER].Admin.Regen then
-    	fireclickdetector(workspace.Terrain[GAMEFOLDER].Admin.Regen.ClickDetector, 0)
-	end
+	pcall(function()
+		if fireclickdetector and workspace.Terrain[GAMEFOLDER].Admin.Regen then
+    		fireclickdetector(workspace.Terrain[GAMEFOLDER].Admin.Regen.ClickDetector, 0)
+		end
+	end)
 end
 
-RunService.Heartbeat:Connect(function()
+function PadDaemon()
     if padbusy or (not admin.perm and not admin.loopgrab) then return end
     local head = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Head")
     local folder = getPadsFolder()
@@ -821,8 +823,13 @@ RunService.Heartbeat:Connect(function()
         end
     end)
     padbusy = false
-end)
+end
 
+padsh = nil
+if firetouchinterest then
+	padsh = RunService.Heartbeat:Connect(function(padDaemon)
+end
+		
 TextChatService.MessageReceived:Connect(function(tbl)
 	if not tbl.TextSource then return end
 	local player = Players:GetPlayerByUserId(tbl.TextSource.UserId)
