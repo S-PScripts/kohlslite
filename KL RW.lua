@@ -506,8 +506,7 @@ anti_loop = RunService.Heartbeat:Connect(function()
 				end
 			end
 		end
-	end
-
+		end
 end)
 
 function checkLighting()
