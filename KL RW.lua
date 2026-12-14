@@ -375,9 +375,9 @@ local antiRules = {
 	speed     = { cmd = "speed",      arg = " 16", fn = function(p, c, h) return h and math.abs(h.WalkSpeed - 16) > 0.1 end },
 	setgrav   = { cmd = "respawn",    cd = 0.6, fn = function(p, c, h, f, t) return t and t:FindFirstChildOfClass("BodyForce") end },
 
-	autoff = { prefix = "auto", cmd = "ff", fn = function(p, c) return c and not c:FindFirstChild("ForceField") end },
-	autogod = { prefix = "auto", cmd = "god", fn = function(p, c, h) return h and tostring(h.MaxHealth) ~= "inf" end },
-	char = { prefix = "auto", cmd = "char", cd = 0.6, arg = function() return " " .. tostring(auto_stuff.autocharid) end,
+	autoff = { prefix = "", cmd = "ff", fn = function(p, c) return c and not c:FindFirstChild("ForceField") end },
+	autogod = { prefix = "", cmd = "god", fn = function(p, c, h) return h and tostring(h.MaxHealth) ~= "inf" end },
+	char = { prefix = "", cmd = "char", cd = 0.6, arg = function() return " " .. tostring(auto_stuff.autocharid) end,
     fn = function(p) return p.CharacterAppearanceId ~= auto_stuff.autocharid end },
 }
 
@@ -499,7 +499,7 @@ anti_loop = RunService.Heartbeat:Connect(function()
 	local adminFolder = getMainFolder()
 
 	for antiName, rule in pairs(antiRules) do
-		local key = "anti" .. antiName
+		local key = (rule.prefix or "anti") .. antiName
 		for _, plrName in ipairs(antis_applied[key]) do
 			local plr = Players:FindFirstChild(plrName)
 			if plr then
@@ -511,6 +511,7 @@ anti_loop = RunService.Heartbeat:Connect(function()
 					if rule.postCmd then
 						local argStr = type(rule.arg) == "function" and rule.arg(plr) or (rule.arg or "")
 						Chat(rule.cmd .. " " .. plrName .. argStr)
+						if rule.postCmd then Chat(rule.postCmd .. " " .. plrName) end
 					end
 				end
 			end
