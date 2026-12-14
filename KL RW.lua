@@ -26,10 +26,6 @@ local antiCooldowns = {}
 local commands = {}
 local antis_applied = {}
 
-local main_frame = {
-	legacyBehaviour = true -- in this refactor it will not be coded as 'antigear and unantigear', just 'antigear true/false'
-}
-
 local msettings = {
 	joinlogs = true, -- join/leave logs
 }
@@ -357,66 +353,61 @@ function getAdminFolder()
 	return nil
 end
 
+local function set_anti_state(key, sender, target_str, desired)
+	local list = antis_applied[key]
+	target_str = (target_str and target_str ~= "") and target_str or "me"
+
+	local targets = resolve_targets(sender, target_str)
+	if not targets or #targets == 0 then
+		return notify("Player not found: " .. tostring(target_str))
+	end
+
+	local changed = {}
+	for _, plr in ipairs(targets) do
+		local idx = table.find(list, plr.Name)
+		if desired and not idx then
+			table.insert(list, plr.Name)
+			table.insert(changed, plr.Name)
+		elseif not desired and idx then
+			table.remove(list, idx)
+			table.insert(changed, plr.Name)
+		end
+	end
+
+	local action = desired and "enabled" or "disabled"
+	if #changed == 0 then
+		notify(key .. " already " .. action .. " for target(s)")
+	else
+		notify(key .. " " .. action .. " for: " .. table.concat(changed, ", "))
+	end
+end
+
 function reg_plr_anti(anti_type, aliases)
 	local key = "anti" .. anti_type:lower()
+	local unkey = "un" .. key
+
+	local unaliases = {}
+	for _, a in ipairs(aliases or {}) do
+		table.insert(unaliases, "un" .. a)
+	end
 
 	addcmd {
 		name = key,
-		name_arg = key .. " <player/all/others> <true/false>",
+		name_arg = key .. " [player/all/others]",
 		alias = aliases or {},
-		description = "Adds or removes " .. key .. " on player(s)",
+		description = "Enables " .. key .. " on player(s)",
 		func = function(sender, args)
-			local list = antis_applied[key]
-			local arg1 = args and args[1] and args[1]:lower()
-			local arg2 = args and args[2] and args[2]:lower()
+			set_anti_state(key, sender, args and args[1], true)
+		end
+	}
 
-			local target_str = "me"
-			local state = nil
-
-			local arg1_bool = parse_boolean(arg1)
-			if arg1_bool ~= nil then
-				state = arg1_bool
-			elseif arg1 then
-				target_str = arg1
-				if arg2 then
-					state = parse_boolean(arg2)
-					if state == nil then
-						return notify("Invalid boolean: use true/false")
-					end
-				end
-			end
-
-			local targets = resolve_targets(sender, target_str)
-			if not targets or #targets == 0 then
-				return notify("Player not found: " .. tostring(target_str))
-			end
-
-			local changed = {}
-			for _, plr in ipairs(targets) do
-				local idx = table.find(list, plr.Name)
-				local desired = state
-
-				if desired == nil then
-					if not main_frame.legacyBehaviour then
-						return notify("Please add the 2nd argument: true/false")
-					end
-					desired = (idx == nil)
-				end
-
-				if desired and not idx then
-					table.insert(list, plr.Name)
-					table.insert(changed, plr.Name .. " (enabled)")
-				elseif not desired and idx then
-					table.remove(list, idx)
-					table.insert(changed, plr.Name .. " (disabled)")
-				end
-			end
-
-			if #changed == 0 then
-				notify("No changes made (target(s) already in that state)")
-			else
-				notify(key .. " updated: " .. table.concat(changed, ", "))
-			end
+	addcmd {
+		name = unkey,
+		name_arg = unkey .. " [player/all/others]",
+		alias = unaliases,
+		description = "Disables " .. key .. " on player(s)",
+		func = function(sender, args)
+			set_anti_state(key, sender, args and args[1], false)
 		end
 	}
 end
