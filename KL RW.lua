@@ -67,10 +67,11 @@ local ws_antis = {
 }
 
 local auto_stuff = {
-	autoff = false,
-	autogod = false,
-	autochar = false,
-	autocharid = LocalPlayer.UserId,
+    autoff = false,
+    autogod = false,
+    autochar = false,
+    autocharlist = {},
+    autocharid = LocalPlayer.UserId,
 }
 
 local admin = {
@@ -373,6 +374,11 @@ local antiRules = {
 	jump      = { cmd = "normaljump", fn = function(p, c, h) return h and math.abs(h.JumpPower - 50) > 0.1 end },
 	speed     = { cmd = "speed",      arg = " 16", fn = function(p, c, h) return h and math.abs(h.WalkSpeed - 16) > 0.1 end },
 	setgrav   = { cmd = "respawn",    cd = 0.6, fn = function(p, c, h, f, t) return t and t:FindFirstChildOfClass("BodyForce") end },
+
+	autoff = { prefix = "auto", cmd = "ff", fn = function(p, c) return c and not c:FindFirstChild("ForceField") end },
+	autogod = { prefix = "auto", cmd = "god", fn = function(p, c, h) return h and tostring(h.MaxHealth) ~= "inf" end },
+	char = { prefix = "auto", cmd = "char", cd = 0.6, arg = function() return " " .. tostring(auto_stuff.autocharid) end,
+    fn = function(p) return p.CharacterAppearanceId ~= auto_stuff.autocharid end },
 }
 
 function canTriggerAnti(key, plrName, cd)
@@ -446,8 +452,9 @@ function set_anti_state(key, sender, target_str, desired)
 	end
 end
 
-function reg_plr_anti(anti_type, aliases)
-	local key = "anti" .. anti_type:lower()
+function reg_plr_anti(ruleName, aliases, prefix)
+    local pfx = prefix or "anti"
+    local key = pfx .. ruleName:lower()
 	local unkey = "un" .. key
 
 	local unaliases = {}
@@ -502,12 +509,14 @@ anti_loop = RunService.Heartbeat:Connect(function()
 				if rule.fn(plr, char, hum, adminFolder, torso) and canTriggerAnti(key, plrName, rule.cd) then
 					Chat(rule.cmd .. " " .. plrName .. (rule.arg or ""))
 					if rule.postCmd then
-						Chat(rule.postCmd .. " " .. plrName)
+						local argStr = type(rule.arg) == "function" and rule.arg(plr) or (rule.arg or "")
+						Chat(rule.cmd .. " " .. plrName .. argStr)
 					end
 				end
 			end
 		end
 	end
+
 end)
 
 function checkLighting()
@@ -756,6 +765,7 @@ register_toggle_pair(ws_antis, "antiflash", "Anti-flash", "Blocks flash lighting
 register_toggle_pair(ws_antis, "antitripmine", "Anti-tripmine", "Removes Subspace Tripmines", {}, onWorkspaceToggle)
 register_toggle_pair(ws_antis, "antiegg", "Anti-egg", "Removes EggBombs", {}, onWorkspaceToggle)
 register_toggle_pair(ws_antis, "antiplant", "Anti-plant", "Removes BitePlants", {}, onWorkspaceToggle)
+register_toggle_pair( ws_antis, "antiilight", "Anti-ilight", "Removes ilight parts", {})
 
 register_toggle_pair(ws_antis, "antifog", "Anti-fog", "Resets fog start, end, and color", {}, onLightingToggle)
 register_toggle_pair(ws_antis, "antitime", "Anti-time", "Locks time to 14:00", {}, onLightingToggle)
@@ -763,6 +773,24 @@ register_toggle_pair(ws_antis, "antiambient", "Anti-ambient", "Resets ambient, o
 
 register_toggle_pair(admin, "perm", "Permanent admin", "Automatically claims an admin pad", {"permadmin"})
 register_toggle_pair(admin, "loopgrab", "Loopgrab", "Claims all admin pads and regens taken ones", {"lg"})
+
+addcmd {
+    name = "autochar",
+    name_arg = "autochar [player/all/others] <username>",
+    alias = {},
+    description = "Locks character appearance of target(s) to a username",
+    func = function(sender, args)
+        if not args or #args == 0 then
+            return notify("Usage: .autochar [player/all/others] <username>")
+        end
+        local target = #args >= 2 and args[1] or "me"
+        local uname = #args >= 2 and args[2] or args[1]
+        local ok, uid = pcall(function() return Players:GetUserIdFromNameAsync(uname) end)
+        if not ok or not uid then return notify("User not found: " .. tostring(uname)) end
+        auto_stuff.autocharid = uid
+        set_anti_state("autochar", sender, target, true)
+    end
+}
 
 addcmd {
 	name = "kick",
