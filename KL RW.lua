@@ -557,7 +557,6 @@ register_toggle_pair(
 	"Anti-gear",
 	"Enables/disables anti-gear (prevent players from using any tools, unless whitelisted)",
 	nil,
-	nil,
 	scanAllPlayers
 )
 
@@ -566,7 +565,6 @@ register_toggle_pair(
 	{"bltools", "blgears"},
 	"Blacklisted tool access",
 	"Enables/disables blacklisted tool access",
-	nil,
 	nil,
 	scanAllPlayers
 )
@@ -577,7 +575,6 @@ register_toggle_pair(
 	"Anti gear logs",
 	"Enables/disables anti gear/blacklisted tool logs",
 	{"alogs"},
-	"alogs <true/false>"
 )
 
 register_toggle_pair(
@@ -586,7 +583,6 @@ register_toggle_pair(
 	"Join/leave logs",
 	"Enables/disables join/leave logs",
 	{"jlogs"},
-	"jlogs <true/false>"
 )
 
 register_toggle_pair(local_antis, "antimessage",   "Anti-message",   "Blocks admin messages and hints",      {"antimsg"})
