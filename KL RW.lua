@@ -551,7 +551,7 @@ addcmd {
 	end
 }
 
-register_bool_cmd(
+register_toggle_pair(
 	ag_settings,
 	"antigear",
 	"Anti-gear",
@@ -561,7 +561,7 @@ register_bool_cmd(
 	scanAllPlayers
 )
 
-register_bool_cmd(
+register_toggle_pair(
 	ag_settings,
 	{"bltools", "blgears"},
 	"Blacklisted tool access",
@@ -571,7 +571,7 @@ register_bool_cmd(
 	scanAllPlayers
 )
 
-register_bool_cmd(
+register_toggle_pair(
 	ag_settings,
 	{"antigearlogs", "aglogs"},
 	"Anti gear logs",
@@ -580,7 +580,7 @@ register_bool_cmd(
 	"alogs <true/false>"
 )
 
-register_bool_cmd(
+register_toggle_pair(
 	msettings,
 	"joinlogs",
 	"Join/leave logs",
@@ -589,11 +589,11 @@ register_bool_cmd(
 	"jlogs <true/false>"
 )
 
-register_bool_cmd(local_antis, "antimessage",   "Anti-message",   "Blocks admin messages and hints",      {"antimsg"})
-register_bool_cmd(local_antis, "antiblind",     "Anti-blind",     "Removes blind screen effects",         {})
-register_bool_cmd(local_antis, "antigrayscale", "Anti-grayscale", "Removes grayscale camera effects",     {"antigray"})
-register_bool_cmd(local_antis, "antivoid",      "Anti-void",      "Prevents falling into the void",       {})
-register_bool_cmd(local_antis, "antiskydive",   "Anti-skydive",   "Prevents being launched into the sky", {})
+register_toggle_pair(local_antis, "antimessage",   "Anti-message",   "Blocks admin messages and hints",      {"antimsg"})
+register_toggle_pair(local_antis, "antiblind",     "Anti-blind",     "Removes blind screen effects",         {})
+register_toggle_pair(local_antis, "antigrayscale", "Anti-grayscale", "Removes grayscale camera effects",     {"antigray"})
+register_toggle_pair(local_antis, "antivoid",      "Anti-void",      "Prevents falling into the void",       {})
+register_toggle_pair(local_antis, "antiskydive",   "Anti-skydive",   "Prevents being launched into the sky", {})
 
 addcmd {
 	name = "kick",
