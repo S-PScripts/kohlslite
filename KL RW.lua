@@ -53,6 +53,10 @@ local local_antis = {
 	antiskydive   = false,
 }
 
+local admin = {
+	perm = true
+}
+
 -- ==========================================
 -- 2. CORE & COMMAND HELPERS
 -- ==========================================
@@ -455,11 +459,21 @@ end)
 -- ==========================================
 addcmd {
 	name = "anti",
-	name_arg = "anti<type> <player/all/others> <true/false>",
+	name_arg = "anti<type> [player/all/others]",
 	alias = {},
-	description = "Adds or removes an anti to a player",
+	description = "Enables an anti on player(s) (e.g. .antikill)",
 	func = function(sender, args)
-		notify("Please specify an anti type (e.g. antikill).")
+		notify("Specify an anti type without a space (e.g. .antikill me).")
+	end
+}
+
+addcmd {
+	name = "unanti",
+	name_arg = "unanti<type> [player/all/others]",
+	alias = {},
+	description = "Disables an anti on player(s) (e.g. .unantikill)",
+	func = function(sender, args)
+		notify("Specify an anti type without a space (e.g. .unantikill me).")
 	end
 }
 
@@ -574,7 +588,7 @@ register_toggle_pair(
 	{"antigearlogs", "aglogs"},
 	"Anti gear logs",
 	"Enables/disables anti gear/blacklisted tool logs",
-	{"alogs"},
+	{"alogs"}
 )
 
 register_toggle_pair(
@@ -582,7 +596,7 @@ register_toggle_pair(
 	"joinlogs",
 	"Join/leave logs",
 	"Enables/disables join/leave logs",
-	{"jlogs"},
+	{"jlogs"}
 )
 
 register_toggle_pair(local_antis, "antimessage",   "Anti-message",   "Blocks admin messages and hints",      {"antimsg"})
@@ -744,6 +758,32 @@ antigear_ws = workspace.DescendantAdded:Connect(function(obj)
 			end
 		end)
 	end
+end)
+
+
+isTouching = false
+perm_pads = RunService.Heartbeat:Connect(function()
+    if isTouching or not admin.perm or not firetouchinterest then return end
+    
+    local char = LocalPlayer.Character
+    local spr = char and char:FindFirstChild("Head")
+    if not spr then return end
+
+    local padsFolder = workspace.Terrain[GAMEFOLDER].Admin.Pads
+    if not padsFolder:FindFirstChild(LocalPlayer.Name .. "'s admin") then
+        local pad = padsFolder:FindFirstChild("Touch to get admin")
+        local padHead = pad and pad:FindFirstChild("Head")
+        
+        if padHead then
+            isTouching = true
+            pcall(function()
+                firetouchinterest(padHead, spr, 0)
+                RunService.Heartbeat:Wait()
+                firetouchinterest(padHead, spr, 1)
+            end)
+            isTouching = false
+        end
+    end
 end)
 
 TextChatService.MessageReceived:Connect(function(tbl)
