@@ -393,6 +393,23 @@ function getPadsFolder()
     return nil
 end
 
+function onLightingToggle(enabled)
+    if enabled then checkLighting() end
+end
+
+function onWorkspaceToggle(enabled)
+    if not enabled then return end
+    if (ws_antis.antidisco or ws_antis.antiflash) and workspace:FindFirstChild("LightEdit") then
+        Chat("fix")
+    end
+    for objName, settingKey in pairs(clearTargets) do
+        if ws_antis[settingKey] and workspace:FindFirstChild(objName) then
+            workspace[objName]:Destroy()
+            Chat("clr")
+        end
+    end
+end
+
 function set_anti_state(key, sender, target_str, desired)
 	local list = antis_applied[key]
 	target_str = (target_str and target_str ~= "") and target_str or "me"
@@ -685,15 +702,17 @@ register_toggle_pair(local_antis, "antigrayscale", "Anti-grayscale", "Removes gr
 register_toggle_pair(local_antis, "antivoid",      "Anti-void",      "Prevents falling into the void",       {})
 register_toggle_pair(local_antis, "antiskydive",   "Anti-skydive",   "Prevents being launched into the sky", {})
 
-register_toggle_pair(ws_antis, "antidisco", "Anti-disco", "Blocks disco lighting effects", {})
-register_toggle_pair(ws_antis, "antiflash", "Anti-flash", "Blocks flash lighting effects", {})
-register_toggle_pair(ws_antis, "antifog", "Anti-fog", "Resets fog start, end, and color", {})
-register_toggle_pair(ws_antis, "antitime", "Anti-time", "Locks time to 14:00", {})
-register_toggle_pair(ws_antis, "antiambient", "Anti-ambient", "Resets ambient, outdoor ambient, and brightness", {})
-register_toggle_pair(ws_antis, "antiilight", "Anti-ivory light", "Removes Ivory Periastron light parts", {})
-register_toggle_pair(ws_antis, "antitripmine", "Anti-tripmine", "Removes Subspace Tripmines", {})
-register_toggle_pair(ws_antis, "antiegg", "Anti-egg", "Removes EggBombs", {})
-register_toggle_pair(ws_antis, "antiplant", "Anti-plant", "Removes BitePlants", {})
+-- Workspace-based toggles
+register_toggle_pair(ws_antis, "antidisco", "Anti-disco", "Blocks disco lighting effects", {}, onWorkspaceToggle)
+register_toggle_pair(ws_antis, "antiflash", "Anti-flash", "Blocks flash lighting effects", {}, onWorkspaceToggle)
+register_toggle_pair(ws_antis, "antitripmine", "Anti-tripmine", "Removes Subspace Tripmines", {}, onWorkspaceToggle)
+register_toggle_pair(ws_antis, "antiegg", "Anti-egg", "Removes EggBombs", {}, onWorkspaceToggle)
+register_toggle_pair(ws_antis, "antiplant", "Anti-plant", "Removes BitePlants", {}, onWorkspaceToggle)
+
+-- Lighting-based toggles
+register_toggle_pair(ws_antis, "antifog", "Anti-fog", "Resets fog start, end, and color", {}, onLightingToggle)
+register_toggle_pair(ws_antis, "antitime", "Anti-time", "Locks time to 14:00", {}, onLightingToggle)
+register_toggle_pair(ws_antis, "antiambient", "Anti-ambient", "Resets ambient, outdoor ambient, and brightness", {}, onLightingToggle)
 
 register_toggle_pair(admin, "perm", "Permanent admin", "Automatically claims an admin pad", {"permadmin"})
 register_toggle_pair(admin, "loopgrab", "Loopgrab", "Claims all admin pads and regens taken ones", {"lg"})
