@@ -499,10 +499,10 @@ anti_loop = RunService.Heartbeat:Connect(function()
 				local char = plr.Character
 				local hum = char and char:FindFirstChildOfClass("Humanoid")
 				local torso = char and (char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
-				if cfg.fn(targetPlr, charObj, humObj, folderRef, rootPart) and canTriggerAnti(key, name, cfg.cd) then
-    				local extra = type(cfg.arg) == "function" and cfg.arg(targetPlr) or (cfg.arg or "")
-    				Chat(cfg.cmd .. " " .. name .. extra)
-    				if cfg.postCmd then Chat(cfg.postCmd .. " " .. name) end
+				if rule.fn(plr, char, hum, adminFolder, torso) and canTriggerAnti(key, plrName, rule.cd) then
+					local extra = type(rule.arg) == "function" and rule.arg(plr) or (rule.arg or "")
+					Chat(rule.cmd .. " " .. plrName .. extra)
+					if rule.postCmd then Chat(rule.postCmd .. " " .. plrName) end
 				end
 			end
 		end
