@@ -795,7 +795,7 @@ function Regen()
 	end)
 end
 
-function PadDaemon()
+function padDaemon()
     if padbusy or (not admin.perm and not admin.loopgrab) then return end
     local head = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Head")
     local folder = getPadsFolder()
