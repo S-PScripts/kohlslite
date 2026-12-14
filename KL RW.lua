@@ -66,6 +66,13 @@ local ws_antis = {
     antiplant 	= false,
 }
 
+local auto_stuff = {
+	autoff = false,
+	autogod = false,
+	autochar = false,
+	autocharid = LocalPlayer.UserId,
+}
+
 local admin = {
 	perm = true,
 	loopgrab = false
@@ -474,6 +481,9 @@ for antiName in pairs(antiRules) do
 	reg_plr_anti(antiName)
 end
 
+register_toggle_pair(auto_stuff, "autoff", "Auto-FF", "Automatically reapplies ForceField")
+register_toggle_pair(auto_stuff, "autogod", "Auto-God", "Automatically reapplies god mode")
+
 local lastAntiCheck = 0
 anti_loop = RunService.Heartbeat:Connect(function()
 	local now = os.clock()
@@ -662,6 +672,45 @@ addcmd {
 	end
 }
 
+addcmd {
+	name = "gchar",
+	name_arg = "gchar <player> <username>",
+	alias = {},
+	description = "Change character appearance of a player",
+	func = function(sender, args)
+		if #args ~= 2 then
+			return notify("Invalid amount of arguments (usage: .gchar <player> <username>).")
+		end
+
+		local target = args[1]
+		local username = args[2]
+
+		local success, userId = pcall(function()
+			return Players:GetUserIdFromNameAsync(username)
+		end)
+
+		if not success or not userId then
+			return notify("Could not find Roblox user: " .. tostring(username))
+		end
+
+		local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+		local charpos = hrp and hrp.CFrame
+
+		Chat("char " .. target .. " " .. userId)
+		task.wait(0.5)
+
+		local tLower = target:lower()
+		if (tLower == "me" or tLower == "all") and charpos then
+			local newHrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+			if newHrp then
+				newHrp.CFrame = charpos
+			end
+		end
+
+		notify("Changed " .. target .. "'s appearance to " .. username .. ".")
+	end
+}
+
 register_toggle_pair(
 	ag_settings,
 	"antigear",
@@ -702,14 +751,12 @@ register_toggle_pair(local_antis, "antigrayscale", "Anti-grayscale", "Removes gr
 register_toggle_pair(local_antis, "antivoid",      "Anti-void",      "Prevents falling into the void",       {})
 register_toggle_pair(local_antis, "antiskydive",   "Anti-skydive",   "Prevents being launched into the sky", {})
 
--- Workspace-based toggles
 register_toggle_pair(ws_antis, "antidisco", "Anti-disco", "Blocks disco lighting effects", {}, onWorkspaceToggle)
 register_toggle_pair(ws_antis, "antiflash", "Anti-flash", "Blocks flash lighting effects", {}, onWorkspaceToggle)
 register_toggle_pair(ws_antis, "antitripmine", "Anti-tripmine", "Removes Subspace Tripmines", {}, onWorkspaceToggle)
 register_toggle_pair(ws_antis, "antiegg", "Anti-egg", "Removes EggBombs", {}, onWorkspaceToggle)
 register_toggle_pair(ws_antis, "antiplant", "Anti-plant", "Removes BitePlants", {}, onWorkspaceToggle)
 
--- Lighting-based toggles
 register_toggle_pair(ws_antis, "antifog", "Anti-fog", "Resets fog start, end, and color", {}, onLightingToggle)
 register_toggle_pair(ws_antis, "antitime", "Anti-time", "Locks time to 14:00", {}, onLightingToggle)
 register_toggle_pair(ws_antis, "antiambient", "Anti-ambient", "Resets ambient, outdoor ambient, and brightness", {}, onLightingToggle)
@@ -922,20 +969,31 @@ if firetouchinterest then
 	padsh = RunService.Heartbeat:Connect(padDaemon)
 end
 		
-TextChatService.MessageReceived:Connect(function(tbl)
-	if not tbl.TextSource then return end
-	local player = Players:GetPlayerByUserId(tbl.TextSource.UserId)
-	if player ~= LocalPlayer then return end
-	local msg = tbl.Text
+function execCmd(raw)
+	if type(raw) ~= "string" or raw == "" then return end
+	
+	if raw:sub(1, #PREFIX) == PREFIX then
+		raw = raw:sub(#PREFIX + 1)
+	end
 
-	if msg:sub(1, #PREFIX) ~= PREFIX then return end
-	local content = msg:sub(#PREFIX + 1)
-	local args = content:split(" ")
+	local args = raw:split(" ")
 	local cmdName = table.remove(args, 1):lower()
 	local command = commands[cmdName]
 
 	if command and command.func then
-		command.func(player, args)
+		command.func(LocalPlayer, args)
+	else
+		notify("Unknown command: " .. cmdName)
+	end
+end
+
+TextChatService.MessageReceived:Connect(function(tbl)
+	if not tbl.TextSource then return end
+	local player = Players:GetPlayerByUserId(tbl.TextSource.UserId)
+	if player ~= LocalPlayer then return end
+
+	if tbl.Text:sub(1, #PREFIX) == PREFIX then
+		execCmd(tbl.Text)
 	end
 end)
 
