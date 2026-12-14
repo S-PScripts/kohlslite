@@ -54,6 +54,18 @@ local local_antis = {
 	antiskydive   = false,
 }
 
+local ws_antis = {
+    antidisco 	= false,
+    antiflash 	= false,
+    antifog 	= false,  -- combines fogend, fogstart, fogcolor
+    antitime 	= false,
+    antiambient = false,  -- combines ambient, outdoorambient, brightness
+    antiilight 	= false,
+    antitripmine = true,
+    antiegg 	= false,
+    antiplant 	= false,
+}
+
 local admin = {
 	perm = true,
 	loopgrab = false
@@ -471,6 +483,57 @@ anti_loop = RunService.Heartbeat:Connect(function()
 	end
 end)
 
+function checkLighting()
+    if ws_antis.antifog then
+        if Lighting.FogEnd ~= 100000 and canTriggerAnti("ws", "fogend", 0.5) then
+            Chat("fogend 100000")
+        end
+        if Lighting.FogStart ~= 0 and canTriggerAnti("ws", "fogstart", 0.5) then
+            Chat("fogstart 0")
+        end
+        if Lighting.FogColor ~= Color3.fromRGB(192, 192, 192) and canTriggerAnti("ws", "fogcolor", 0.5) then
+            Chat("fogcolor 192 192 192")
+        end
+    end
+
+    if ws_antis.antitime and Lighting.ClockTime ~= 14 and canTriggerAnti("ws", "time", 0.5) then
+        Chat("time 14")
+    end
+
+    if ws_antis.antiambient then
+        if Lighting.Ambient ~= Color3.new(0, 0, 0) and canTriggerAnti("ws", "ambient", 0.5) then
+            Chat("ambient 0 0 0")
+        end
+        if Lighting.OutdoorAmbient ~= Color3.fromRGB(128, 128, 128) and canTriggerAnti("ws", "outamb", 0.5) then
+            Chat("outdoorambient 128 128 128")
+        end
+        if Lighting.Brightness ~= 1 and canTriggerAnti("ws", "brightness", 0.5) then
+            Chat("brightness 1")
+        end
+    end
+end
+
+Lighting.Changed:Connect(checkLighting)
+
+clearTargets = {
+    SubspaceTripmine = "antitripmine",
+    EggBomb = "antiegg",
+    BitePlant = "antiplant",
+}
+
+workspace.ChildAdded:Connect(function(obj)
+    if (ws_antis.antidisco or ws_antis.antiflash) and obj.Name == "LightEdit" then
+        if canTriggerAnti("ws", "lightedit", 0.5) then Chat("fix") end
+    elseif ws_antis.antiilight then
+        if obj.Name == "StarShard" or (obj.Name == "Part" and obj:FindFirstChild("Twinkle")) then
+            task.defer(obj.Destroy, obj)
+        end
+    elseif clearTargets[obj.Name] and ws_antis[clearTargets[obj.Name]] then
+        task.defer(obj.Destroy, obj)
+        if canTriggerAnti("ws", "clr", 0.5) then Chat("clr") end
+    end
+end)
+
 -- ==========================================
 -- 5. COMMAND REGISTRATION
 -- ==========================================
@@ -621,6 +684,16 @@ register_toggle_pair(local_antis, "antiblind",     "Anti-blind",     "Removes bl
 register_toggle_pair(local_antis, "antigrayscale", "Anti-grayscale", "Removes grayscale camera effects",     {"antigray"})
 register_toggle_pair(local_antis, "antivoid",      "Anti-void",      "Prevents falling into the void",       {})
 register_toggle_pair(local_antis, "antiskydive",   "Anti-skydive",   "Prevents being launched into the sky", {})
+
+register_toggle_pair(ws_antis, "antidisco", "Anti-disco", "Blocks disco lighting effects", {})
+register_toggle_pair(ws_antis, "antiflash", "Anti-flash", "Blocks flash lighting effects", {})
+register_toggle_pair(ws_antis, "antifog", "Anti-fog", "Resets fog start, end, and color", {})
+register_toggle_pair(ws_antis, "antitime", "Anti-time", "Locks time to 14:00", {})
+register_toggle_pair(ws_antis, "antiambient", "Anti-ambient", "Resets ambient, outdoor ambient, and brightness", {})
+register_toggle_pair(ws_antis, "antiilight", "Anti-ivory light", "Removes Ivory Periastron light parts", {})
+register_toggle_pair(ws_antis, "antitripmine", "Anti-tripmine", "Removes Subspace Tripmines", {})
+register_toggle_pair(ws_antis, "antiegg", "Anti-egg", "Removes EggBombs", {})
+register_toggle_pair(ws_antis, "antiplant", "Anti-plant", "Removes BitePlants", {})
 
 register_toggle_pair(admin, "perm", "Permanent admin", "Automatically claims an admin pad", {"permadmin"})
 register_toggle_pair(admin, "loopgrab", "Loopgrab", "Claims all admin pads and regens taken ones", {"lg"})
@@ -827,7 +900,7 @@ end
 
 padsh = nil
 if firetouchinterest then
-	padsh = RunService.Heartbeat:Connect(function(padDaemon)
+	padsh = RunService.Heartbeat:Connect(padDaemon)
 end
 		
 TextChatService.MessageReceived:Connect(function(tbl)
