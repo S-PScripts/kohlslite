@@ -161,35 +161,42 @@ function addcmd(config)
 	end
 end
 
-function register_bool_cmd(tbl, key, label, description, aliases, custom_arg, onToggle)
-	local cmd_name = type(key) == "table" and key[1] or key
-	local tbl_key  = type(key) == "table" and key[2] or key
+function register_toggle_pair(tbl, key, label, desc, aliases, onToggle)
+	local baseCmd = type(key) == "table" and key[1] or key
+	local stateKey = type(key) == "table" and key[2] or key
+	local offCmd = "un" .. baseCmd
+
+	local offAliases = {}
+	for _, a in ipairs(aliases or {}) do
+		table.insert(offAliases, "un" .. a)
+	end
+
+	local function applyState(enable)
+		local statusWord = enable and "enabled" or "disabled"
+		if tbl[stateKey] == enable then
+			return notify(label .. " is already " .. statusWord)
+		end
+		tbl[stateKey] = enable
+		if onToggle then
+			onToggle(enable)
+		end
+		notify(label .. " has been " .. statusWord)
+	end
 
 	addcmd {
-		name = cmd_name,
-		name_arg = custom_arg or (cmd_name .. " <true/false>"),
+		name = baseCmd,
+		name_arg = baseCmd,
 		alias = aliases or {},
-		description = description or ("Enables/disables " .. label),
-		func = function(sender, args)
-			local att = parse_boolean(args and args[1])
+		description = "Enables " .. (desc or label),
+		func = function() applyState(true) end
+	}
 
-			if att ~= nil then
-				if att == tbl[tbl_key] then
-					return notify(label .. " is already " .. (tbl[tbl_key] and "enabled" or "disabled"))
-				end
-				tbl[tbl_key] = att
-			elseif main_frame.legacyBehaviour then
-				tbl[tbl_key] = not tbl[tbl_key]
-			else
-				return notify("Please add the 2nd argument: true/false")
-			end
-
-			if onToggle then
-				onToggle(tbl[tbl_key])
-			end
-
-			notify(label .. " has been " .. (tbl[tbl_key] and "enabled" or "disabled"))
-		end
+	addcmd {
+		name = offCmd,
+		name_arg = offCmd,
+		alias = offAliases,
+		description = "Disables " .. (desc or label),
+		func = function() applyState(false) end
 	}
 end
 
