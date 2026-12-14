@@ -20,6 +20,7 @@ RunService = game:GetService("RunService")
 StarterGui = game:GetService("StarterGui")
 Lighting = game:GetService("Lighting")
 LocalPlayer = Players.LocalPlayer
+GAMEFOLDER = "_GameFolder"
 
 local activeConnections = {}
 local antiCooldowns = {}
@@ -54,7 +55,8 @@ local local_antis = {
 }
 
 local admin = {
-	perm = true
+	perm = true,
+	loopgrab = false
 }
 
 -- ==========================================
@@ -107,7 +109,7 @@ function parse_boolean(bol)
 	return nil
 end
 
-local function getPlayer(plr)
+function getPlayer(plr)
 	plr = plr:lower()
 	local players = Players:GetPlayers()
 
@@ -356,15 +358,25 @@ function canTriggerAnti(key, plrName, cd)
 	return true
 end
 
-function getAdminFolder()
+function getMainFolder()
 	for _, child in ipairs(workspace.Terrain:GetChildren()) do
-		local folder = child:FindFirstChild("Folder")
+		local folder = child:FindFirstChild(GAMEFOLDER)
 		if folder then return folder end
 	end
 	return nil
 end
 
-local function set_anti_state(key, sender, target_str, desired)
+function getPadsFolder()
+    for _, child in ipairs(workspace.Terrain:GetChildren()) do
+        local admin = child:FindFirstChild("Admin")
+        if admin and admin:FindFirstChild("Pads") then
+            return admin.Pads
+        end
+    end
+    return nil
+end
+
+function set_anti_state(key, sender, target_str, desired)
 	local list = antis_applied[key]
 	target_str = (target_str and target_str ~= "") and target_str or "me"
 
@@ -433,7 +445,7 @@ anti_loop = RunService.Heartbeat:Connect(function()
 	local now = os.clock()
 	if (now - lastAntiCheck) < 0.1 then return end
 	lastAntiCheck = now
-	local adminFolder = getAdminFolder()
+	local adminFolder = getMainFolder()
 
 	for antiName, rule in pairs(antiRules) do
 		local key = "anti" .. antiName
@@ -760,30 +772,47 @@ antigear_ws = workspace.DescendantAdded:Connect(function(obj)
 	end
 end)
 
+padbusy = false
+function touchPad(part, head)
+    firetouchinterest(part, head, 0)
+    RunService.Heartbeat:Wait()
+    firetouchinterest(part, head, 1)
+end
 
-isTouching = false
-perm_pads = RunService.Heartbeat:Connect(function()
-    if isTouching or not admin.perm or not firetouchinterest then return end
-    
-    local char = LocalPlayer.Character
-    local spr = char and char:FindFirstChild("Head")
-    if not spr then return end
+function Regen()
+	if fireclickdetector and workspace.Terrain[GAMEFOLDER].Admin.Regen then
+    	fireclickdetector(workspace.Terrain[GAMEFOLDER].Admin.Regen.ClickDetector, 0)
+	end
+end
 
-    local padsFolder = workspace.Terrain[GAMEFOLDER].Admin.Pads
-    if not padsFolder:FindFirstChild(LocalPlayer.Name .. "'s admin") then
-        local pad = padsFolder:FindFirstChild("Touch to get admin")
-        local padHead = pad and pad:FindFirstChild("Head")
-        
-        if padHead then
-            isTouching = true
-            pcall(function()
-                firetouchinterest(padHead, spr, 0)
-                RunService.Heartbeat:Wait()
-                firetouchinterest(padHead, spr, 1)
-            end)
-            isTouching = false
+RunService.Heartbeat:Connect(function()
+    if padbusy or (not admin.perm and not admin.loopgrab) then return end
+    local head = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Head")
+    local folder = getPadsFolder()
+    if not head or not folder then return end
+
+    padbusy = true
+    pcall(function()
+        local myPadName = LocalPlayer.Name .. "'s admin"
+        if admin.loopgrab then
+            local needsReset = false
+            for _, p in ipairs(folder:GetChildren()) do
+                local targetPart = p:FindFirstChild("Head")
+                if targetPart and p.Name == "Touch to get admin" then
+                    touchPad(targetPart, head)
+                elseif p.Name ~= myPadName then
+                    needsReset = true
+                end
+            end
+            if needsReset and Regen then Regen() end
+        elseif admin.perm and not folder:FindFirstChild(myPadName) then
+            local free = folder:FindFirstChild("Touch to get admin")
+            if free and free:FindFirstChild("Head") then
+                touchPad(free.Head, head)
+            end
         end
-    end
+    end)
+    padbusy = false
 end)
 
 TextChatService.MessageReceived:Connect(function(tbl)
