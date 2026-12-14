@@ -484,9 +484,6 @@ for ruleName, def in pairs(antiRules) do
     reg_plr_anti(ruleName, nil, def.prefix)
 end
 
-register_toggle_pair(auto_stuff, "autoff", "Auto-FF", "Automatically reapplies ForceField")
-register_toggle_pair(auto_stuff, "autogod", "Auto-God", "Automatically reapplies god mode")
-
 local lastAntiCheck = 0
 anti_loop = RunService.Heartbeat:Connect(function()
 	local now = os.clock()
@@ -502,13 +499,10 @@ anti_loop = RunService.Heartbeat:Connect(function()
 				local char = plr.Character
 				local hum = char and char:FindFirstChildOfClass("Humanoid")
 				local torso = char and (char:FindFirstChild("Torso") or char:FindFirstChild("UpperTorso"))
-				if rule.fn(plr, char, hum, adminFolder, torso) and canTriggerAnti(key, plrName, rule.cd) then
-					Chat(rule.cmd .. " " .. plrName .. (rule.arg or ""))
-					if rule.postCmd then
-						local suffix = type(def.arg) == "function" and def.arg(plr) or (def.arg or "")
-						Chat(def.cmd .. " " .. plrName .. suffix)
-						if def.postCmd then Chat(def.postCmd .. " " .. plrName) end
-					end
+				if cfg.fn(targetPlr, charObj, humObj, folderRef, rootPart) and canTriggerAnti(key, name, cfg.cd) then
+    				local extra = type(cfg.arg) == "function" and cfg.arg(targetPlr) or (cfg.arg or "")
+    				Chat(cfg.cmd .. " " .. name .. extra)
+    				if cfg.postCmd then Chat(cfg.postCmd .. " " .. name) end
 				end
 			end
 		end
