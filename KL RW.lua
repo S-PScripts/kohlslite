@@ -142,7 +142,7 @@ end
 function resolve_targets(sender, target_str)
 	local players = Players:GetPlayers()
 
-	target_str = target_str:lower()
+	target_str = target_str and target_str:lower() or "me"
 	if not target_str or target_str == "me" then
 		return {sender}
 	elseif target_str == "all" then
@@ -367,11 +367,8 @@ function canTriggerAnti(key, plrName, cd)
 end
 
 function getMainFolder()
-	for _, child in ipairs(workspace.Terrain:GetChildren()) do
-		local folder = child:FindFirstChild(GAMEFOLDER)
-		if folder then return folder end
-	end
-	return nil
+    local main = workspace.Terrain:FindFirstChild(GAMEFOLDER)
+    return main and main:FindFirstChild("Folder") or nil
 end
 
 function getPadsFolder()
