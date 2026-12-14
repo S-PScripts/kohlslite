@@ -67,10 +67,6 @@ local ws_antis = {
 }
 
 local auto_stuff = {
-    autoff = false,
-    autogod = false,
-    autochar = false,
-    autocharlist = {},
     autocharid = LocalPlayer.UserId,
 }
 
@@ -377,7 +373,7 @@ local antiRules = {
 
 	autoff = { prefix = "", cmd = "ff", fn = function(p, c) return c and not c:FindFirstChild("ForceField") end },
 	autogod = { prefix = "", cmd = "god", fn = function(p, c, h) return h and tostring(h.MaxHealth) ~= "inf" end },
-	char = { prefix = "", cmd = "char", cd = 0.6, arg = function() return " " .. tostring(auto_stuff.autocharid) end,
+	autochar = { prefix = "", cmd = "char", cd = 0.6, arg = function() return " " .. tostring(auto_stuff.autocharid) end,
     fn = function(p) return p.CharacterAppearanceId ~= auto_stuff.autocharid end },
 }
 
@@ -483,9 +479,9 @@ function reg_plr_anti(ruleName, aliases, prefix)
 	}
 end
 
-for antiName in pairs(antiRules) do
-	antis_applied["anti" .. antiName] = {}
-	reg_plr_anti(antiName)
+for ruleName, def in pairs(antiRules) do
+    antis_applied[(def.prefix or "anti") .. ruleName] = {}
+    reg_plr_anti(ruleName, nil, def.prefix)
 end
 
 register_toggle_pair(auto_stuff, "autoff", "Auto-FF", "Automatically reapplies ForceField")
@@ -509,9 +505,9 @@ anti_loop = RunService.Heartbeat:Connect(function()
 				if rule.fn(plr, char, hum, adminFolder, torso) and canTriggerAnti(key, plrName, rule.cd) then
 					Chat(rule.cmd .. " " .. plrName .. (rule.arg or ""))
 					if rule.postCmd then
-						local argStr = type(rule.arg) == "function" and rule.arg(plr) or (rule.arg or "")
-						Chat(rule.cmd .. " " .. plrName .. argStr)
-						if rule.postCmd then Chat(rule.postCmd .. " " .. plrName) end
+						local suffix = type(def.arg) == "function" and def.arg(plr) or (def.arg or "")
+						Chat(def.cmd .. " " .. plrName .. suffix)
+						if def.postCmd then Chat(def.postCmd .. " " .. plrName) end
 					end
 				end
 			end
