@@ -111,6 +111,11 @@ end
 
 function getPlayer(plr)
 	plr = plr:lower()
+
+	if plr == "me" then
+		return LocalPlayer
+	end
+	
 	local players = Players:GetPlayers()
 
 	for _, v in ipairs(players) do -- exact username/display name match
@@ -131,26 +136,29 @@ function getPlayer(plr)
 		end
 	end
 
-	if plr == "me" then
-		return LocalPlayer
-	end
-
 	return nil
 end
 
 function resolve_targets(sender, target_str)
+	local players = Players:GetPlayers()
+
+	target_str = target_str:lower()
 	if not target_str or target_str == "me" then
 		return {sender}
 	elseif target_str == "all" then
-		return Players:GetPlayers()
+		return players
 	elseif target_str == "others" then
 		local list = {}
-		for _, p in ipairs(Players:GetPlayers()) do
+		for _, p in ipairs(players) do
 			if p ~= sender then
 				table.insert(list, p)
 			end
 		end
 		return list
+	elseif target_str == "random" then
+		table.remove(players, table.find(players, sender))
+		if #players == 0 then return {sender} end
+		return {players[math.random(1,#players)]}
 	else
 		local found = getPlayer(target_str)
 		return found and {found} or nil
@@ -616,6 +624,9 @@ register_toggle_pair(local_antis, "antiblind",     "Anti-blind",     "Removes bl
 register_toggle_pair(local_antis, "antigrayscale", "Anti-grayscale", "Removes grayscale camera effects",     {"antigray"})
 register_toggle_pair(local_antis, "antivoid",      "Anti-void",      "Prevents falling into the void",       {})
 register_toggle_pair(local_antis, "antiskydive",   "Anti-skydive",   "Prevents being launched into the sky", {})
+
+register_toggle_pair(admin, "perm", "Permanent admin", "Automatically claims an admin pad", {"permadmin"})
+register_toggle_pair(admin, "loopgrab", "Loopgrab", "Claims all admin pads and regens taken ones", {"lg"})
 
 addcmd {
 	name = "kick",
