@@ -143,7 +143,7 @@ local function Notify(text, time)
     end)
 end
 
-local version = "v1.4Q"
+local version = "v1.4P"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
