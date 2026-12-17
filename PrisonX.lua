@@ -951,6 +951,14 @@ function tptop(player)
     end
 end
 
+function getRoot(char)
+	if char and char:FindFirstChildOfClass("Humanoid") then
+		return char:FindFirstChildOfClass("Humanoid").RootPart
+	else
+		return nil
+	end
+end
+
 function vgoto(player)
 	local speaker = LocalPlayer
 	local character = speaker.Character
@@ -976,10 +984,9 @@ function vgoto(player)
 	local vgototarget = player
 	if not vgototarget then return end
    
-    local vgotochar = vgototarget.Character
-	local vghum = vgotochar:FindFirstChildOfClass("Humanoid")
-	local vgotoroot = vghum and vghum.RootPart
-	if not vgotoroot then return end
+local vgotochar = vgototarget.Character
+local vgotoroot = vgotochar and getRoot(vgotochar)
+if not vgotoroot then return end
 
     seat.AssemblyLinearVelocity = Vector3.zero
     seat.AssemblyAngularVelocity = Vector3.zero
