@@ -742,7 +742,7 @@ local function serverban(targetInput)
 		Notify("Cancelled/Reset active tracking.")
 	end
 
-	local target = findPartialPlayer(targetInput)
+	local target = targetInput
 	if not target then
 		Notify("NO TARGET SPECIFIED")
 		return
@@ -2295,7 +2295,7 @@ TeleportTab:CreateButton({
 })
 
 TeleportTab:CreateButton({
-    Name = "Go",
+    Name = "Vehicle Goto",
     Callback = function()
 		vgoto(tcplayer)
     end,
