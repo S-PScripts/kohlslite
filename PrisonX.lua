@@ -718,97 +718,118 @@ local function findPartialPlayer(name)
     return nil
 end
 
-local function serverban(target)
-    if currentConnection then
-        currentConnection:Disconnect()
-        currentConnection = nil
-        Notify("Cancelled/Reset active tracking.")
-    end
+local function getVehicleModel(seat)
+	local obj = seat
+	local carContainer = workspace:FindFirstChild("CarContainer")
 
-    if not target then
-        Notify("NO TARGET SPECIFIED")
-        return
-    end
+	while obj and obj.Parent and obj.Parent ~= workspace do
+		if carContainer and obj.Parent == carContainer then
+			return obj
+		end
+		if obj:IsA("Model") and not obj.Parent:IsA("Model") then
+			return obj
+		end
+		obj = obj.Parent
+	end
 
-    local localPlayer = Players.LocalPlayer
-    local localChar = localPlayer.Character
-    local localHumanoid = localChar and localChar:FindFirstChildOfClass("Humanoid")
+	return seat:FindFirstAncestorWhichIsA("Model")
+end
 
-    local car = nil
-    if localHumanoid and localHumanoid.SeatPart then
-        local obj = localHumanoid.SeatPart
-        while obj and obj.Parent ~= workspace:FindFirstChild("CarContainer") and obj.Parent ~= workspace do
-            obj = obj.Parent
-        end
-        if obj and obj.Parent == workspace:FindFirstChild("CarContainer") then
-            car = obj
-        end
-    else
-        Notify("SIT IN A CAR FIRST!")
-        task.wait(1.5)
-        return
-    end
+local function serverban(targetInput)
+	if currentConnection then
+		currentConnection:Disconnect()
+		currentConnection = nil
+		Notify("Cancelled/Reset active tracking.")
+	end
 
-    if not car then
-        Notify("CAR LAYER DETECT FAILED")
-        task.wait(1.5)
-        return
-    end
+	local target = findPartialPlayer(targetInput)
+	if not target then
+		Notify("NO TARGET SPECIFIED")
+		return
+	end
 
-    local wheelsFolder = car:FindFirstChild("Wheels")
-    local wheel = wheelsFolder and wheelsFolder:GetChildren()[4] 
+	local localPlayer = Players.LocalPlayer
+	local localChar = localPlayer and localPlayer.Character
+	local localHumanoid = localChar and localChar:FindFirstChildOfClass("Humanoid")
+	local localRoot = localChar and localChar:FindFirstChild("HumanoidRootPart")
 
-    local targetChar = target.Character
-    if not targetChar or not targetChar:FindFirstChild("HumanoidRootPart") or not wheel then
-        Notify("TARGET NOT FOUND")
-        task.wait(1.5)
-        return
-    end
+	local seat = localHumanoid and localHumanoid.SeatPart
+	if not seat or not localRoot then
+		Notify("SIT IN A CAR FIRST!")
+		return
+	end
 
-    local localRoot = localChar.HumanoidRootPart
-    
-    local predictionScale = 0.22 
-    Notify("Tracking: " .. target.Name)
+	local car = getVehicleModel(seat)
+	if not car then
+		Notify("CAR LAYER DETECT FAILED")
+		return
+	end
 
-    currentConnection = RunService.Heartbeat:Connect(function()
-        local currentTargetChar = target.Character
-        local targetRoot = currentTargetChar and currentTargetChar:FindFirstChild("HumanoidRootPart")
-        local targetHumanoid = currentTargetChar and currentTargetChar:FindFirstChildOfClass("Humanoid")
+	local wheelsFolder = car:FindFirstChild("Wheels")
+	local wheel = wheelsFolder and wheelsFolder:GetChildren()[4]
 
-        if not currentTargetChar or not targetRoot or not wheel or not car or not localChar or not localRoot 
-           or (targetHumanoid and targetHumanoid.Health <= 0) 
-           or (localHumanoid and localHumanoid.Health <= 0) then
-            
-            if currentConnection then currentConnection:Disconnect() end
-            currentConnection = nil
-            Notify("Ended.")
-            return
-        end
+	local targetChar = target.Character
+	local targetHum = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
+	local targetRoot = targetHum and targetHum.RootPart
+	if not targetRoot or not wheel then
+		Notify("TARGET OR WHEEL NOT FOUND")
+		return
+	end
 
-        for _, part in pairs(localChar:GetDescendants()) do
-            if part:IsA("BasePart") then
-                part.CanCollide = false
-            end
-        end
+	seat.AssemblyLinearVelocity = Vector3.zero
+	seat.AssemblyAngularVelocity = Vector3.zero
 
-        local targetVelocity = targetRoot.AssemblyLinearVelocity
-        local predictedPosition = targetRoot.Position + (targetVelocity * predictionScale)
-        local predictedCFrame = CFrame.new(predictedPosition) * (targetRoot.CFrame - targetRoot.Position)
+	local initialTargetCFrame = CFrame.new(targetRoot:GetPivot().Position + Vector3.new(0, 3, 0))
+	local offsetFromSeat = seat.CFrame:ToObjectSpace(car:GetPivot())
+	car:PivotTo(initialTargetCFrame * offsetFromSeat)
 
-        local actualDistance = (wheel.Position - targetRoot.Position).Magnitude
-        local touchThreshold = (wheel.Size.Y / 2) + (targetRoot.Size.Y / 2) + 0.5 
+	local predictionScale = 0.22
+	Notify("Tracking: " .. target.Name)
 
-        if actualDistance <= touchThreshold then
-            wheel.AssemblyAngularVelocity = Vector3.new(150000, 150000, 150000)
-            wheel.AssemblyLinearVelocity = Vector3.new(150000, 150000, 150000)
-        else
-            wheel.AssemblyAngularVelocity = Vector3.new(8000, 8000, 8000)
-            wheel.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-        end
+	currentConnection = RunService.Heartbeat:Connect(function(dt)
+		local currentTargetChar = target.Character
+		local currentTargetHum = currentTargetChar and currentTargetChar:FindFirstChildOfClass("Humanoid")
+		local currentTargetRoot = currentTargetHum and currentTargetHum.RootPart
 
-        localRoot.CFrame = predictedCFrame * CFrame.new(0, -1.5, 0)
-        localRoot.AssemblyLinearVelocity = Vector3.new(0, 0, 0)
-        wheel.CFrame = predictedCFrame
+		if not currentTargetChar or not currentTargetRoot or not wheel or not car or not localChar or not localRoot
+			or (currentTargetHum and currentTargetHum.Health <= 0)
+			or (localHumanoid and localHumanoid.Health <= 0)
+		then
+			if currentConnection then
+				currentConnection:Disconnect()
+				currentConnection = nil
+			end
+			Notify("Ended.")
+			return
+		end
+
+		for _, part in ipairs(localChar:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+			end
+		end
+
+		local targetVelocity = currentTargetRoot.AssemblyLinearVelocity
+		local predictedPosition = currentTargetRoot.Position + (targetVelocity * predictionScale)
+		local predictedCFrame = CFrame.new(predictedPosition) * (currentTargetRoot.CFrame - currentTargetRoot.Position)
+
+		local alpha = math.clamp(dt * 25, 0, 1)
+		local smoothedCFrame = wheel.CFrame:Lerp(predictedCFrame, alpha)
+
+		local actualDistance = (wheel.Position - currentTargetRoot.Position).Magnitude
+		local touchThreshold = (wheel.Size.Y / 2) + (currentTargetRoot.Size.Y / 2) + 0.5
+
+		if actualDistance <= touchThreshold then
+			wheel.AssemblyAngularVelocity = Vector3.new(150000, 150000, 150000)
+			wheel.AssemblyLinearVelocity = Vector3.new(150000, 150000, 150000)
+		else
+			wheel.AssemblyAngularVelocity = Vector3.new(8000, 8000, 8000)
+			wheel.AssemblyLinearVelocity = Vector3.zero
+		end
+
+		localRoot.CFrame = smoothedCFrame * CFrame.new(0, -1.5, 0)
+		localRoot.AssemblyLinearVelocity = Vector3.zero
+		wheel.CFrame = smoothedCFrame
 	end)
 end
 
@@ -957,7 +978,7 @@ function vgoto(player)
 	if not vgototarget then return end
    
     local vgotochar = vgototarget.Character
-	local v̀ghum = vgotochar:FindFirstChildOfClass("Humanoid")
+	local vghum = vgotochar:FindFirstChildOfClass("Humanoid")
 	local vgotoroot = vghum and hum.RootPart
 	if not vgotoroot then return end
 
@@ -2294,13 +2315,7 @@ TeleportTab:CreateButton({
     	if currentConnection then
         	currentConnection:Disconnect()
         	currentConnection = nil
-    	end
-    
-    	local localChar = Players.LocalPlayer.Character
-    	local localHumanoid = localChar and localChar:FindFirstChildOfClass("Humanoid")
-    	if localHumanoid then
-        	localHumanoid.Health = 0
-    	end
+			end
 	end,
 })
 
