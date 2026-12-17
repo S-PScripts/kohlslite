@@ -143,7 +143,7 @@ local function Notify(text, time)
     end)
 end
 
-local version = "v1.4P"
+local version = "v1.4S"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
@@ -952,11 +952,8 @@ function tptop(player)
 end
 
 function getRoot(char)
-	if char and char:FindFirstChildOfClass("Humanoid") then
-		return char:FindFirstChildOfClass("Humanoid").RootPart
-	else
-		return nil
-	end
+	local rootPart = char:FindFirstChild('HumanoidRootPart') or char:FindFirstChild('Torso') or char:FindFirstChild('UpperTorso')
+	return rootPart
 end
 
 function vgoto(player)
