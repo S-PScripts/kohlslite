@@ -200,7 +200,7 @@ local Camera = workspace.Camera
 
 local Teams = game:GetService("Teams")
 
--- will be readded for PL Legacy
+-- will not be readded for PL Legacy
 --local TeamEvent = ReplicatedStorage.Remotes:WaitForChild("RequestTeamChange")
 --local meleeEvent = ReplicatedStorage.meleeEvent
 
@@ -928,6 +928,46 @@ function tptop(player)
     else
         warn(player.Name.." has no character or HumanoidRootPart")
     end
+end
+
+function vgoto(player)
+	local speaker = LocalPlayer
+	local character = speaker.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+
+    local seat = humanoid.SeatPart
+    if not seat then
+        Notify("Make sure you're sitting in a vehicle.")
+        return
+    end
+
+    local vehicleModel = seat:FindFirstAncestorWhichIsA("Model")
+    while vehicleModel and vehicleModel.Parent and vehicleModel.Parent ~= workspace and vehicleModel.Parent:IsA("Model") do
+        vehicleModel = vehicleModel.Parent
+    end
+
+    if not vehicleModel then
+        Notify("Could not find a valid vehicle model.")
+        return
+    end
+
+	local vgototarg = player
+	local vgototarget = vgototarg and Players:FindFirstChild(vgototarg)
+	if not vgototarget then return end
+   
+    local vgotochar = vgototarget.Character
+	local v̀ghum = vgotochar:FindFirstChildOfClass("Humanoid")
+	local vgotoroot = vghum and hum.RootPart
+	if not vgotoroot then return end
+
+    seat.AssemblyLinearVelocity = Vector3.zero
+    seat.AssemblyAngularVelocity = Vector3.zero
+    
+	local tcf = CFrame.new(vgotoroot:GetPivot().Position + Vector3.new(0, 3, 0))
+	local offsetFromSeat = seat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
+	vehicleModel:PivotTo(tcf * offsetFromSeat)
+    -- vehicleModel:PivotTo(vgotoroot:GetPivot() * CFrame.new(0, 3, 0))
 end
 
 ----------------------------------------------------------------------------------------
@@ -2230,6 +2270,13 @@ TeleportTab:CreateButton({
     Name = "Go",
     Callback = function()
 		tptop(tcplayer)
+    end,
+})
+
+TeleportTab:CreateButton({
+    Name = "Go",
+    Callback = function()
+		vgoto(tcplayer)
     end,
 })
 
