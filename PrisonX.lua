@@ -973,8 +973,7 @@ function vgoto(player)
         return
     end
 
-	local vgototarg = player
-	local vgototarget = vgototarg and Players:FindFirstChild(vgototarg)
+	local vgototarget = player
 	if not vgototarget then return end
    
     local vgotochar = vgototarget.Character
