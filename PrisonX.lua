@@ -985,7 +985,10 @@ function vgoto(player)
 	if not vgototarget then return end
    
 local vgotochar = vgototarget.Character
-local vgotoroot = vgotochar and getRoot(vgotochar)
+	local vghum = vgotochar and vgotochar:FindFirstChildOfClass("Humanoid")
+	if not vghum then return end
+
+local vgotoroot = vgotochar and vghum.RootPart
 if not vgotoroot then return end
 
     seat.AssemblyLinearVelocity = Vector3.zero
