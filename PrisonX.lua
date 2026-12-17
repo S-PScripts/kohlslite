@@ -1401,11 +1401,6 @@ function clip()
 	CharacterCollision.Enabled = true
 end
 
-function getRoot(char)
-	local rootPart = char:FindFirstChild('HumanoidRootPart') or char:FindFirstChild('Torso') or char:FindFirstChild('UpperTorso')
-	return rootPart
-end
-
 ----------------------------------------------------------------------------------------
 
 -- Spin
