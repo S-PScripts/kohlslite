@@ -1028,11 +1028,11 @@ function r15(plr)
 end
 
 function sitcar(speaker, args, targetName, removeg)
-	local function call_end(removeg)
+	local function call_end()
 		if removeg then
-			local humanoid = cloneref(speaker.Character:FindFirstChildWhichIsA("Humanoid"))
+			local humanoid = cloneref(targetName.Character:FindFirstChildWhichIsA("Humanoid"))
 			local bangAnim = Instance.new("Animation")
-			bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
+			bangAnim.AnimationId = not r15(targetName) and "rbxassetid://148840371" or "rbxassetid://5918726674"
 			bang = humanoid:LoadAnimation(bangAnim)
 			bang:Play(0.1, 1, 1)
 			task.wait()
@@ -1149,7 +1149,7 @@ function sitcar(speaker, args, targetName, removeg)
 		return
 	end
 	
-	call_end(removeg)
+	call_end()
 end
 
 ----------------------------------------------------------------------------------------
