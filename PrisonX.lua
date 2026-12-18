@@ -1030,15 +1030,15 @@ end
 function sitcar(speaker, args, targetName, removeg)
 	local function call_end(removeg)
 		if removeg then
-			local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+			local humanoid = cloneref(speaker.Character:FindFirstChildWhichIsA("Humanoid"))
 			local bangAnim = Instance.new("Animation")
 			bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
 			bang = humanoid:LoadAnimation(bangAnim)
 			bang:Play(0.1, 1, 1)
 			task.wait()
 			bang:Stop()
-			speaker.Character:FindFirstChildWhichIsA("Humanoid").Sit = false
-			speaker.Character:FindFirstChildWhichIsA("Humanoid").Jump = true
+			humanoid.Sit = false
+			humanoid.Jump = true
 		end
 	end
 	
