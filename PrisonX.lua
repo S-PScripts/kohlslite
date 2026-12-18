@@ -166,6 +166,7 @@ local Window = Rayfield:CreateWindow({
 local MainTab = Window:CreateTab("Main Features", nil)
 local CombatTab = Window:CreateTab("Combat", nil)
 local TeleportTab = Window:CreateTab("Teleport", nil)
+local TeleportTab2 = Window:CreateTab("Teleport2", nil)
 local AutoTab = Window:CreateTab("Automation", nil)
 local ProtectTab = Window:CreateTab("Protection", nil)
 local PlayerTab = Window:CreateTab("Player", nil)
@@ -998,6 +999,71 @@ if not vgotoroot then return end
 	local offsetFromSeat = seat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
 	vehicleModel:PivotTo(tcf * offsetFromSeat)
     -- vehicleModel:PivotTo(vgotoroot:GetPivot() * CFrame.new(0, 3, 0))
+end
+
+function sitin(passen)
+	local speaker = LocalPlayer
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local rootPart = character and getRoot(character)
+    if not humanoid or not rootPart then return end
+
+    if humanoid.SeatPart then
+        Notify("Sit Car", "You are already sitting in a seat.")
+        return
+    end
+
+    local function getTopModel(instance)
+        local model = instance:FindFirstAncestorWhichIsA("Model")
+        while model and model.Parent and model.Parent ~= workspace and model.Parent:IsA("Model") do
+            model = model.Parent
+        end
+        return model
+    end
+
+    local maxDistance = tonumber(args[1]) or 100
+    local nearestSeat = nil
+    local shortestDist = maxDistance
+
+    for _, desc in ipairs(workspace:GetDescendants()) do
+        if (desc:IsA("VehicleSeat") or desc:IsA("Seat")) and not desc.Occupant and not desc.Disabled then
+            local topModel = getTopModel(desc)
+            local isVehicle = desc:IsA("VehicleSeat") or (topModel and topModel:FindFirstChildWhichIsA("VehicleSeat", true) ~= nil)
+
+            if isVehicle then
+                local dist = (desc.Position - rootPart.Position).Magnitude
+                local weightedDist = desc:IsA("VehicleSeat") and (dist * 0.8) or dist
+
+                if weightedDist < shortestDist then
+                    shortestDist = weightedDist
+                    nearestSeat = desc
+                end
+            end
+        end
+    end
+
+    if not nearestSeat then
+        Notify("Sit Car", "No empty vehicle seats found within " .. maxDistance .. " studs.")
+        return
+    end
+
+    local timeout = tick() + 2
+    repeat
+        rootPart.AssemblyLinearVelocity = Vector3.zero
+        rootPart.AssemblyAngularVelocity = Vector3.zero
+
+        character:PivotTo(nearestSeat.CFrame * CFrame.new(0, 1.5, 0))
+        pcall(function()
+            nearestSeat:Sit(humanoid)
+        end)
+
+        task.wait()
+    until humanoid.SeatPart == nearestSeat or tick() >= timeout or humanoid.Health <= 0
+
+    if humanoid.SeatPart == nearestSeat then
+        Notify("Sit Car", "Seated in " .. nearestSeat.Name .. "!")
+    else
+        Notify("Sit Car", "Could not sit in the seat (it may be locked or out of range).")
+    end
 end
 
 ----------------------------------------------------------------------------------------
@@ -2266,11 +2332,11 @@ TeleportTab:CreateButton({
     end,
 })
 
-TeleportTab:CreateSection("Players")
+TeleportTab2:CreateSection("Players")
 
 -- Lists + Checks --
 -- Lists + Checks: Setup --
-local playerselector2 = TeleportTab:CreateDropdown({
+local playerselector2 = TeleportTab2:CreateDropdown({
     Name = "Players",
     Options = playerNames,
     CurrentValue = LocalPlayer.Name,
@@ -2282,7 +2348,7 @@ local playerselector2 = TeleportTab:CreateDropdown({
     end,
 })
 
-TeleportTab:CreateButton({
+TeleportTab2:CreateButton({
     Name = "Refresh List",
     Callback = function()
         builder()
@@ -2291,21 +2357,21 @@ TeleportTab:CreateButton({
     end,
 })
 
-TeleportTab:CreateButton({
+TeleportTab2:CreateButton({
     Name = "Go",
     Callback = function()
 		tptop(tcplayer)
     end,
 })
 
-TeleportTab:CreateButton({
+TeleportTab2:CreateButton({
     Name = "Vehicle Goto",
     Callback = function()
 		vgoto(tcplayer)
     end,
 })
 
-TeleportTab:CreateButton({
+TeleportTab2:CreateButton({
     Name = "[X] Fling",
     Callback = function()
         print(tcplayer)
@@ -2313,7 +2379,7 @@ TeleportTab:CreateButton({
     end,
 })
 
-TeleportTab:CreateButton({
+TeleportTab2:CreateButton({
     Name = "[X] Cancel Fling",
     Callback = function()
     	if currentConnection then
@@ -2464,6 +2530,20 @@ ProtectTab:CreateToggle({
 -- Player Tab --
 -- Actions --
 PlayerTab:CreateSection("Actions")
+
+PlayerTab:CreateButton({
+    Name = "Sit In Car (Prioritise Driver)",
+    Callback = function()
+        sitin(true)
+    end,
+})
+
+PlayerTab:CreateButton({
+    Name = "Sit In Car (Passenger)",
+    Callback = function()
+        sitin(false)
+    end,
+})
 
 PlayerTab:CreateToggle({
     Name = "Infinite Jump",
