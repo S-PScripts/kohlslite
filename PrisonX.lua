@@ -2438,7 +2438,7 @@ TeleportTab2:CreateButton({
 TeleportTab2:CreateButton({
     Name = "Vehicle Goto",
     Callback = function()
-		vgoto(tcplayer)
+		vgoto(LocalPlayer, tcplayer)
     end,
 })
 
