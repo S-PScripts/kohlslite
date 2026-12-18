@@ -143,7 +143,7 @@ local function notify(text, time)
     end)
 end
 
-local version = "v1.422"
+local version = "v1.423"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
@@ -1043,7 +1043,7 @@ function sitcar(speaker, args, targetName, removeg)
 			nHuman:Destroy()
 			humanoid.Sit = false
 			humanoid.Jump = true
-			task.wait()
+			task.wait(1)
 			speaker.Character = ospc
 		end
 	end
