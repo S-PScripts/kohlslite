@@ -45,7 +45,7 @@ Credits to github.com/NewMatheusDC for a bit of the GUI
 ]]
 
 -- Infinite yield for speed, jump power
-loadstring(game:HttpGet('https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source'))()
+loadstring(game:HttpGet('https://raw.githubusercontent.com/S-PScripts/infiniteyield/aa8f518c771d3cc5cb4b165f2511aae05a3e648f/source'))()
 
 if getgenv().plx_executed then
 	warn("PrisonX is already executed.") 
@@ -1035,6 +1035,8 @@ function sitcar(speaker, args, targetName, removeg)
 			bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
 			bang = humanoid:LoadAnimation(bangAnim)
 			bang:Play(0.1, 1, 1)
+			task.wait()
+			bang:Stop()
 		end
 	end
 	
