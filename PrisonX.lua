@@ -1037,6 +1037,8 @@ function sitcar(speaker, args, targetName, removeg)
 			bang:Play(0.1, 1, 1)
 			task.wait()
 			bang:Stop()
+			speaker.Character:FindFirstChildWhichIsA("Humanoid").Sit = false
+			speaker.Character:FindFirstChildWhichIsA("Humanoid").Jump = true
 		end
 	end
 	
