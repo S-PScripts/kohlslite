@@ -143,7 +143,7 @@ local function notify(text, time)
     end)
 end
 
-local version = "v1.423"
+local version = "v1.424"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
@@ -1035,7 +1035,7 @@ function sitcar(speaker, args, targetName, removeg)
 			local ospc = cloneref(speaker.Character)
 			local bangAnim = Instance.new("Animation")
 			bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
-			bang = humanoid:LoadAnimation(bangAnim)
+			bang = nHuman:LoadAnimation(bangAnim)
 			bang:Play(0.1, 1, 1)	
 			speaker.Character = nil		
 			task.wait()
