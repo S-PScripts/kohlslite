@@ -133,7 +133,7 @@ getgenv().aimlock = false -- Aimlock toggle
 
 -- Notifications
 local StarterGui = game:GetService("StarterGui")
-local function Notify(text, time)
+local function notify(text, time)
     pcall(function()
         StarterGui:SetCore("SendNotification", {
             Title = "PrisonX";
@@ -491,7 +491,7 @@ local function teleportTo(id)
     if not hrp then return end
 
     hrp.CFrame = data.cframe
-    Notify("Teleported to: " .. data.name)
+    notify("Teleported to: " .. data.name)
 end
 
 local gunAliases = {
@@ -623,15 +623,15 @@ local function SwitchToCriminalAndReturn(dih, ocf)
 
     -- teleport to crim spawn pad
     hrp.CFrame = crimPad.CFrame
-    Notify("Teleported to Criminal Spawn...")
+    notify("Teleported to Criminal Spawn...")
 
     -- wait until team actually changes
     repeat task.wait() until LocalPlayer.Team == Teams.Criminals
-    Notify("Now a Criminal!")
+    notify("Now a Criminal!")
 
     -- return to original position
     hrp.CFrame = oldCFrame
-    Notify("Teleported back to original position.")
+    notify("Teleported back to original position.")
 	fugging = false
 end
 
@@ -648,11 +648,11 @@ function GrabGuns(gunsToGrab)
     end
 
     if #obtained == 0 then
-        Notify("All guns already in inventory!")
+        notify("All guns already in inventory!")
     elseif #obtained == 1 then
-        Notify("Obtained " .. obtained[1])
+        notify("Obtained " .. obtained[1])
     else
-        Notify("Obtained all guns!")
+        notify("Obtained all guns!")
     end
 end
 
@@ -669,7 +669,7 @@ function PLAYERCHECK(plr, rt)
     plr = plr:lower()
     for _, v in pairs(game.Players:GetPlayers()) do
         if string.sub(v.Name:lower(), 1, #plr) == plr or string.sub(v.DisplayName:lower(), 1, #plr) == plr then
-            Notify("Found "..v.Name)
+            notify("Found "..v.Name)
             if rt then
                 return v -- only return Player instance
             else
@@ -740,12 +740,12 @@ local function serverban(targetInput)
 	if currentConnection then
 		currentConnection:Disconnect()
 		currentConnection = nil
-		Notify("Cancelled/Reset active tracking.")
+		notify("Cancelled/Reset active tracking.")
 	end
 
 	local target = targetInput
 	if not target then
-		Notify("NO TARGET SPECIFIED")
+		notify("NO TARGET SPECIFIED")
 		return
 	end
 
@@ -756,13 +756,13 @@ local function serverban(targetInput)
 
 	local seat = localHumanoid and localHumanoid.SeatPart
 	if not seat or not localRoot then
-		Notify("SIT IN A CAR FIRST!")
+		notify("SIT IN A CAR FIRST!")
 		return
 	end
 
 	local car = getVehicleModel(seat)
 	if not car then
-		Notify("CAR LAYER DETECT FAILED")
+		notify("CAR LAYER DETECT FAILED")
 		return
 	end
 
@@ -773,7 +773,7 @@ local function serverban(targetInput)
 	local targetHum = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
 	local targetRoot = targetHum and targetHum.RootPart
 	if not targetRoot or not wheel then
-		Notify("TARGET OR WHEEL NOT FOUND")
+		notify("TARGET OR WHEEL NOT FOUND")
 		return
 	end
 
@@ -785,7 +785,7 @@ local function serverban(targetInput)
 	car:PivotTo(initialTargetCFrame * offsetFromSeat)
 
 	local predictionScale = 0.22
-	Notify("Tracking: " .. target.Name)
+	notify("Tracking: " .. target.Name)
 
 	currentConnection = RunService.Heartbeat:Connect(function(dt)
 		local currentTargetChar = target.Character
@@ -800,7 +800,7 @@ local function serverban(targetInput)
 				currentConnection:Disconnect()
 				currentConnection = nil
 			end
-			Notify("Ended.")
+			notify("Ended.")
 			return
 		end
 
@@ -933,7 +933,7 @@ function shop()
     if #servers > 0 then
         TeleportService:TeleportToPlaceInstance(PlaceId, servers[math.random(1, #servers)], Players.LocalPlayer)
     else
-        Notify("No servers could be found.")
+        notify("No servers could be found.")
     end
 end
 
@@ -960,110 +960,179 @@ function getRoot(char)
 	end
 end
 
-function vgoto(player)
-	local speaker = LocalPlayer
-	local character = speaker.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    if not humanoid then return end
-
-    local seat = humanoid.SeatPart
-    if not seat then
-        Notify("Make sure you're sitting in a vehicle.")
-        return
+local function getTopModel(instance)
+    local model = instance:FindFirstAncestorWhichIsA("Model")
+    while model and model.Parent and model.Parent ~= workspace and model.Parent:IsA("Model") do
+        model = model.Parent
     end
-
-    local vehicleModel = seat:FindFirstAncestorWhichIsA("Model")
-    while vehicleModel and vehicleModel.Parent and vehicleModel.Parent ~= workspace and vehicleModel.Parent:IsA("Model") do
-        vehicleModel = vehicleModel.Parent
-    end
-
-    if not vehicleModel then
-        Notify("Could not find a valid vehicle model.")
-        return
-    end
-
-	local vgototarget = player
-	if not vgototarget then return end
-   
-local vgotochar = vgototarget.Character
-	local vghum = vgotochar and vgotochar:FindFirstChildOfClass("Humanoid")
-	if not vghum then return end
-
-local vgotoroot = vgotochar and vghum.RootPart
-if not vgotoroot then return end
-
-    seat.AssemblyLinearVelocity = Vector3.zero
-    seat.AssemblyAngularVelocity = Vector3.zero
-    
-	local tcf = CFrame.new(vgotoroot:GetPivot().Position + Vector3.new(0, 3, 0))
-	local offsetFromSeat = seat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
-	vehicleModel:PivotTo(tcf * offsetFromSeat)
-    -- vehicleModel:PivotTo(vgotoroot:GetPivot() * CFrame.new(0, 3, 0))
+    return model
 end
 
-function sitin(passen)
-	local speaker = LocalPlayer
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    local rootPart = character and getRoot(character)
-    if not humanoid or not rootPart then return end
+local function getCharacterParts(player)
+    local character = player and player.Character
+    if not character then return nil end
 
-    if humanoid.SeatPart then
-        Notify("Sit Car", "You are already sitting in a seat.")
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    return {
+        character = character,
+        humanoid = humanoid,
+        rootPart = getRoot(character),
+        seatPart = humanoid and humanoid.SeatPart
+    }
+end
+
+local function resetVelocity(part)
+    if part then
+        part.AssemblyLinearVelocity = Vector3.zero
+        part.AssemblyAngularVelocity = Vector3.zero
+    end
+end
+
+local function isPartOfVehicle(seat, knownVehicle)
+    if knownVehicle or seat:IsA("VehicleSeat") then
+        return true
+    end
+    local topModel = getTopModel(seat)
+    return topModel ~= nil and topModel:FindFirstChildWhichIsA("VehicleSeat", true) ~= nil
+end
+
+function vgoto(speaker, targetName)
+	local speakerParts = getCharacterParts(speaker)
+    if not speakerParts or not speakerParts.humanoid then return end
+
+    if not speakerParts.seatPart then
+        notify("Make sure you're sitting in a vehicle.")
         return
     end
 
-    local function getTopModel(instance)
-        local model = instance:FindFirstAncestorWhichIsA("Model")
-        while model and model.Parent and model.Parent ~= workspace and model.Parent:IsA("Model") do
-            model = model.Parent
-        end
-        return model
+    local vehicleModel = getTopModel(speakerParts.seatPart)
+    if not vehicleModel then
+        notify("Could not find a valid vehicle model.")
+        return
     end
 
-    local maxDistance = tonumber(args[1]) or 100
+    local targetParts = getCharacterParts(targetName)
+    if not targetParts or not targetParts.rootPart then return end
+
+    resetVelocity(speakerParts.seatPart)
+
+    local targetCFrame = CFrame.new(targetParts.rootPart:GetPivot().Position + Vector3.new(0, 3, 0))
+    local offsetFromSeat = speakerParts.seatPart.CFrame:ToObjectSpace(vehicleModel:GetPivot())
+    vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
+end
+
+function r15(plr)
+	if plr.Character:FindFirstChildOfClass("Humanoid").RigType == Enum.HumanoidRigType.R15 then
+		return true
+	end
+end
+
+function sitcar(speaker, args, targetName)
+	local speakerParts = getCharacterParts(speaker)
+    if not speakerParts or not speakerParts.humanoid or not speakerParts.rootPart then return end
+
+    if speakerParts.seatPart then
+        notify("You are already sitting in a seat.")
+        return
+    end
+
+    local mode = "any"
+    local maxDistance = 10000
+    local targetPlayer = nil
+
+    for _, arg in ipairs(args) do
+        local lower = string.lower(arg)
+        if lower == "driver" or lower == "d" then
+            mode = "driver"
+        elseif lower == "passenger" or lower == "p" then
+            mode = "passenger"
+        elseif tonumber(arg) then
+            maxDistance = tonumber(arg)
+        elseif not targetPlayer then
+            targetPlayer = targetName
+        end
+    end
+
+    local targetVehicle = nil
+    if targetPlayer then
+        local targetParts = getCharacterParts(targetPlayer)
+        if not targetParts or not targetParts.seatPart then
+            notify(targetPlayer.Name .. " is not sitting in a vehicle.")
+            return
+        end
+
+        targetVehicle = getTopModel(targetParts.seatPart)
+        if not targetVehicle or not targetVehicle:FindFirstChildWhichIsA("VehicleSeat", true) then
+            notify(targetPlayer.Name .. " is not in a valid vehicle.")
+            return
+        end
+    end
+
+    local searchRoot = targetVehicle or workspace
     local nearestSeat = nil
-    local shortestDist = maxDistance
+    local shortestDist = targetVehicle and math.huge or maxDistance
 
-    for _, desc in ipairs(workspace:GetDescendants()) do
-        if (desc:IsA("VehicleSeat") or desc:IsA("Seat")) and not desc.Occupant and not desc.Disabled then
-            local topModel = getTopModel(desc)
-            local isVehicle = desc:IsA("VehicleSeat") or (topModel and topModel:FindFirstChildWhichIsA("VehicleSeat", true) ~= nil)
+    for _, desc in ipairs(searchRoot:GetDescendants()) do
+        if (not desc:IsA("Seat") and not desc:IsA("VehicleSeat")) or desc.Occupant or desc.Disabled then
+            continue
+        end
 
-            if isVehicle then
-                local dist = (desc.Position - rootPart.Position).Magnitude
-                local weightedDist = desc:IsA("VehicleSeat") and (dist * 0.8) or dist
+        local isDriverSeat = desc:IsA("VehicleSeat")
+        local validMatch = false
 
-                if weightedDist < shortestDist then
-                    shortestDist = weightedDist
-                    nearestSeat = desc
-                end
+        if mode == "driver" then
+            validMatch = isDriverSeat
+        elseif mode == "passenger" then
+            validMatch = (not isDriverSeat) and isPartOfVehicle(desc, targetVehicle)
+        else
+            validMatch = isPartOfVehicle(desc, targetVehicle)
+        end
+
+        if validMatch then
+            local dist = (desc.Position - speakerParts.rootPart.Position).Magnitude
+            local weightedDist = (mode == "any" and isDriverSeat) and (dist * 0.8) or dist
+
+            if weightedDist < shortestDist then
+                shortestDist = weightedDist
+                nearestSeat = desc
             end
         end
     end
 
     if not nearestSeat then
-        Notify("Sit Car", "No empty vehicle seats found within " .. maxDistance .. " studs.")
+        local label = (mode == "any") and "vehicle" or mode
+        local locationText = targetPlayer
+            and ("in " .. targetPlayer.Name .. "'s vehicle.")
+            or ("within " .. maxDistance .. " studs.")
+        notify("No empty " .. label .. " seats found " .. locationText)
         return
     end
 
     local timeout = tick() + 2
     repeat
-        rootPart.AssemblyLinearVelocity = Vector3.zero
-        rootPart.AssemblyAngularVelocity = Vector3.zero
-
-        character:PivotTo(nearestSeat.CFrame * CFrame.new(0, 1.5, 0))
+        resetVelocity(speakerParts.rootPart)
+        speakerParts.character:PivotTo(nearestSeat.CFrame * CFrame.new(0, 1.5, 0))
         pcall(function()
-            nearestSeat:Sit(humanoid)
+            nearestSeat:Sit(speakerParts.humanoid)
         end)
-
         task.wait()
-    until humanoid.SeatPart == nearestSeat or tick() >= timeout or humanoid.Health <= 0
+    until speakerParts.humanoid.SeatPart == nearestSeat or tick() >= timeout or speakerParts.humanoid.Health <= 0
 
-    if humanoid.SeatPart == nearestSeat then
-        Notify("Sit Car", "Seated in " .. nearestSeat.Name .. "!")
+    if speakerParts.humanoid.SeatPart == nearestSeat then
+        local destination = targetPlayer
+            and (targetPlayer.Name .. "'s vehicle (" .. nearestSeat.Name .. ")")
+            or nearestSeat.Name
+        notify("Seated in " .. destination .. "!")
     else
-        Notify("Sit Car", "Could not sit in the seat (it may be locked or out of range).")
+        notify("Could not sit in the seat (it may be locked or out of range).")
+		return
     end
+
+	task.wait()
+	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+	local bangAnim = Instance.new("Animation")
+	bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
+	bang = humanoid:LoadAnimation(bangAnim)
 end
 
 ----------------------------------------------------------------------------------------
@@ -1072,7 +1141,7 @@ end
 Killfeed.ChildAdded:Connect(function(newChild)
     if settings.killfeed then
 	    print("New killfeed entry:", newChild.Name)
-	    Notify(newChild.name, 1)
+	    notify(newChild.name, 1)
     end
 end)
 
@@ -1189,7 +1258,7 @@ function CheckBackpack(cplr, player)
             warn("No player selected")
             return
         end
-		Notify("Check /console!")
+		notify("Check /console!")
         print(player.." has the following items:")
               for _, tool in pairs(cplr.Backpack:GetChildren()) do
                 print(tool.Name)
@@ -1214,7 +1283,7 @@ function CheckForRiot(gcplr, gcplrn)
     end
 	local they_have_riot = false
     if string.match(game:HttpGet("https://inventory.roproxy.com/v1/users/" .. gcplr.UserId .. "/items/GamePass/" .. 643697197), 643697197) then
-    	Notify(gcplrn.." has Riot Police Access (New)!")
+    	notify(gcplrn.." has Riot Police Access (New)!")
 		print(gcplrn .. " has Riot Police Access (New)!")
 		if they_have_riot == false then
 			they_have_riot = true
@@ -1225,7 +1294,7 @@ function CheckForRiot(gcplr, gcplrn)
 	end
 
     if string.match(game:HttpGet("https://inventory.roproxy.com/v1/users/" .. gcplr.UserId .. "/items/GamePass/" .. 96651), 96651) then
-        Notify(gcplrn.." has Riot Police Access (Legacy)!")
+        notify(gcplrn.." has Riot Police Access (Legacy)!")
 		print(gcplrn .. " has Riot Police Access (Legacy)!")
 		if they_have_riot == false then
 			they_have_riot = true
@@ -1236,7 +1305,7 @@ function CheckForRiot(gcplr, gcplrn)
 	end
 
 	if they_have_riot == false then
-        Notify(gcplrn..' does not have Riot Police Access!')
+        notify(gcplrn..' does not have Riot Police Access!')
 		print(gcplrn .. " does not have Riot Police Access!")
     end
 end
@@ -1249,7 +1318,7 @@ function CheckForMafia(gcplr, gcplrn)
     end
 	local they_have_mafia = false
     if string.match(game:HttpGet("https://inventory.roproxy.com/v1/users/" .. gcplr.UserId .. "/items/GamePass/" .. 1443271), 1443271) then
-    	Notify(gcplrn.." has the Mafia Pass!")
+    	notify(gcplrn.." has the Mafia Pass!")
 		print(gcplrn .. " has the Mafia Pass!")
 		if they_have_mafia == false then
 			they_have_mafia = true
@@ -1260,7 +1329,7 @@ function CheckForMafia(gcplr, gcplrn)
 	end
 
 	if they_have_mafia == false then
-        Notify(gcplrn..' does not have the Mafia Pass!')
+        notify(gcplrn..' does not have the Mafia Pass!')
 		print(gcplrn .. " does not have the Mafia Pass!")
     end
 end
@@ -1273,7 +1342,7 @@ function CheckForSniper(gcplr, gcplrn)
     end
 	local they_have_sniper = false
     if string.match(game:HttpGet("https://inventory.roproxy.com/v1/users/" .. gcplr.UserId .. "/items/GamePass/" .. 699360089), 699360089) then
-    	Notify(gcplrn.." has the Sniper Pass!")
+    	notify(gcplrn.." has the Sniper Pass!")
 		print(gcplrn .. " has the Sniper Pass!")
 		if they_have_sniper == false then
 			they_have_sniper = true
@@ -1284,7 +1353,7 @@ function CheckForSniper(gcplr, gcplrn)
 	end
 
 	if they_have_sniper == false then
-        Notify(gcplrn..' does not have the Sniper Pass!')
+        notify(gcplrn..' does not have the Sniper Pass!')
 		print(gcplrn .. " does not have the Sniper Pass!")
     end
 end
@@ -1938,14 +2007,14 @@ local function monitor(plr)
                 if tres and not lastState[plr].Trespassing then
 					if settings.htdetect then
                     	print(plr.Name .. " is TRESPASSING!")
-				    	Notify(plr.Name .. " is TRESPASSING!")
+				    	notify(plr.Name .. " is TRESPASSING!")
 					end
                 end
 
                 if hostile and not lastState[plr].Hostile then
 					if settings.htdetect then
                     	print(plr.Name .. " is HOSTILE!")
-						Notify(plr.Name .. " is HOSTILE!")
+						notify(plr.Name .. " is HOSTILE!")
 					end
                 end
             end
@@ -1977,11 +2046,11 @@ local function handleCommand(msg)
 	if lowerMsg == prefix.."lc" or lowerMsg == prefix.."location" or lowerMsg == prefix.."pgoto" then
 		local parts = lowerMsg:split(" ")
         local ln = table.concat(parts, " ", 2)
-		if not ln then Notify("Enter a location.") return end
+		if not ln then notify("Enter a location.") return end
 
 		cln = ln:lower():gsub("%s+", " "):gsub("^%s*(.-)%s*$", "%1")
         local teleportId = TeleportAliases[cln] or cln:gsub(" ", "_")
-        if not Teleports[teleportId] then Notify("Invalid location: " .. ln) return end
+        if not Teleports[teleportId] then notify("Invalid location: " .. ln) return end
 		
 		teleportTo(teleportId)
     end
@@ -1990,10 +2059,10 @@ local function handleCommand(msg)
     	local parts = lowerMsg:split(" ")
     	local gun = parts[2]
 
-   	 	if not gun then Notify("Enter a gun name.") return end
+   	 	if not gun then notify("Enter a gun name.") return end
 
     	local ggun = gunAliases[input] or input:upper()
-    	if not table.find(allGuns, ggun) then Notify("Invalid gun: " .. gun) return end
+    	if not table.find(allGuns, ggun) then notify("Invalid gun: " .. gun) return end
 
     	local char = LocalPlayer.Character; if not char then return end
 		local hrp = char:WaitForChild("HumanoidRootPart"); local oldhrp = hrp.CFrame
@@ -2013,141 +2082,141 @@ local function handleCommand(msg)
 
     if string.sub(lowerMsg, 1, #prefix + 8) == prefix.."killfeed" then
         settings.killfeed = true
-        Notify("Enabled Kill Feed.")
+        notify("Enabled Kill Feed.")
     end
 
     if string.sub(lowerMsg, 1, #prefix + 10) == prefix.."unkillfeed" then
         settings.killfeed = false
-        Notify("Disabled Kill Feed.")
+        notify("Disabled Kill Feed.")
     end
 
 	if string.sub(lowerMsg, 1, #prefix + 8) == prefix.."htdetect" then
         settings.htdetect = true
-        Notify("Enabled Hostile/Trespassing Feed.")
+        notify("Enabled Hostile/Trespassing Feed.")
     end
 
     if string.sub(lowerMsg, 1, #prefix + 10) == prefix.."unhtdetect" then
         settings.htdetect = false
-        Notify("Disabled Hostile/Trespassing Feed.")
+        notify("Disabled Hostile/Trespassing Feed.")
     end
 
     if string.sub(lowerMsg, 1, #prefix + 6) == prefix.."antiar" then
         settings.antiarrest = true
-        Notify("Enabled anti-arrest.")
+        notify("Enabled anti-arrest.")
     end
 
     if string.sub(lowerMsg, 1, #prefix + 8) == prefix.."unantiar" then
         settings.antiarrest = false
-        Notify("Disabled anti-arrest.")
+        notify("Disabled anti-arrest.")
     end
 
     if string.sub(lowerMsg, 1, #prefix + 8) == prefix.."antitase" then
         settings.antitase = true
-        Notify("Enabled anti-tase.")
+        notify("Enabled anti-tase.")
     end
 
     if string.sub(lowerMsg, 1, #prefix + 10) == prefix.."unantitase" then
         settings.antitase = false
-        Notify("Disabled anti-tase.")
+        notify("Disabled anti-tase.")
     end
 
 	if string.sub(lowerMsg, 1, #prefix + 8) == prefix.."killaura" then
         settings.killaura = true
-        Notify("Enabled killaura.")
+        notify("Enabled killaura.")
     end
 
     if string.sub(lowerMsg, 1, #prefix + 10) == prefix.."unkillaura" then
         settings.killaura = false
-        Notify("Disabled killaura.")
+        notify("Disabled killaura.")
     end
 
 	if string.sub(lowerMsg, 1, #prefix + 6) == prefix.."araura" then
         settings.arrestaura = true
-        Notify("Enabled arrestaura - make sure you are on the Guards Team!")
+        notify("Enabled arrestaura - make sure you are on the Guards Team!")
     end
 
     if string.sub(lowerMsg, 1, #prefix + 8) == prefix.."unaraura" then
         settings.arrestaura = false
-        Notify("Disabled arrestaura.")
+        notify("Disabled arrestaura.")
     end
 
 	if string.sub(lowerMsg, 1, #prefix + 3) == prefix.."rti" then
 		workspace.TeamIndicators:Destroy()
-        Notify("Removed team indicators.")
+        notify("Removed team indicators.")
     end
 
 	if string.sub(lowerMsg, 1, #prefix + 3) == prefix.."dti" then
 		workspace.TeamIndicators:Destroy()
-        Notify("Removed team indicators.")
+        notify("Removed team indicators.")
     end
 
 	if string.sub(lowerMsg, 1, #prefix + 8) == prefix.."akeycard" then
 		settings.akeycard = true
-        Notify("Auto keycard grabber enabled.")
+        notify("Auto keycard grabber enabled.")
     end
 
 	if string.sub(lowerMsg, 1, #prefix + 10) == prefix.."unakeycard" then
 		settings.akeycard = false
-        Notify("Auto keycard grabber disabled.")
+        notify("Auto keycard grabber disabled.")
     end
 	
 	if string.sub(lowerMsg, 1, #prefix + 8) == prefix.."fastguns" then
         settings.auto_fg = true
-		Notify("Your guns will now have fast fire-rate.")
+		notify("Your guns will now have fast fire-rate.")
     end
 
 	if string.sub(lowerMsg, 1, #prefix + 10) == prefix.."unfastguns" then
         settings.auto_fg = false
-		Notify("Your guns will no longer have fast fire-rate.")
+		notify("Your guns will no longer have fast fire-rate.")
     end
 
 	if string.sub(lowerMsg, 1, #prefix + 8) == prefix.."firerate" then
 		local parts = lowerMsg:split(" ")
 		settings.auto_fgrate = tonumber(parts[2])
-		Notify("Firerate of all your guns will now be "..settings.auto_fgrate..".")
+		notify("Firerate of all your guns will now be "..settings.auto_fgrate..".")
 	end
 
     if string.sub(lowerMsg, 1, #prefix + 3) == prefix.."pkf" then
         for i, v in ipairs(Killfeed:GetChildren()) do
 	        print(v.Name)
         end
-        Notify("Printed Kill Feed to /console.")
+        notify("Printed Kill Feed to /console.")
     end
 
     if string.sub(lowerMsg, 1, #prefix + 7) == prefix.."nodoors" then
     	settings.nodoors = true
-		Notify("Removed collision of doors.")
+		notify("Removed collision of doors.")
 	end
 
 	if string.sub(lowerMsg, 1, #prefix + 8) == prefix.."adddoors" then
     	settings.nodoors = false
-		Notify("Added collision of doors.")
+		notify("Added collision of doors.")
 		AddDoors()
 	end
 
 	if string.sub(lowerMsg, 1, #prefix + 5) == prefix.."ddoors" then
     	DestroyDoors()
-		Notify("Destroyed doors.")
+		notify("Destroyed doors.")
 	end
 	
 	if string.sub(lowerMsg, 1, #prefix + 3) == prefix.."rjc" then
 		ajr()
-		Notify("Jump cooldown removed!")
+		notify("Jump cooldown removed!")
 	end
 
 	if string.sub(lowerMsg, 1, #prefix + 4) == prefix.."aajr" then
 		settings.aajr = true
-		Notify("Jump cooldown will be removed every time you respawn!")
+		notify("Jump cooldown will be removed every time you respawn!")
 	end
 
 	if string.sub(lowerMsg, 1, #prefix + 6) == prefix.."unaajr" then
 		settings.aajr = false
-		Notify("Disabled!")
+		notify("Disabled!")
 	end
 
 	if string.sub(lowerMsg, 1, #prefix + 7) == prefix.."nkfence" then
 		ukfence()
-		Notify("The top of fences will no longer kill you!")
+		notify("The top of fences will no longer kill you!")
 	end
 
 	if string.sub(lowerMsg, 1, #prefix + 7) == prefix.."dfences" then
@@ -2157,7 +2226,7 @@ local function handleCommand(msg)
 					v:Destroy()
 				end
 			end
-			Notify("Fences destroyed!")
+			notify("Fences destroyed!")
 		end)
 	end
 
@@ -2165,30 +2234,30 @@ local function handleCommand(msg)
 	 	pcall(function()
 			game.Workspace["Prison_Fences"]["Prison_Gate"]:Destroy()
 			game.Workspace["Prison_Fences"]["gate"]:Destroy()
-			Notify("Gates destroyed!")
+			notify("Gates destroyed!")
 		end)
 	end
 
 	if string.sub(lowerMsg, 1, #prefix + 6) == prefix.."htrees" then
     	settings.htrees = true
 		htrees(settings.htrees)
-		Notify("Trees hidden.")
+		notify("Trees hidden.")
 	end
 
 	if string.sub(lowerMsg, 1, #prefix + 6) == prefix.."strees" then
     	settings.htrees = false
 		htrees(settings.htrees)
-		Notify("Trees unhidden.")
+		notify("Trees unhidden.")
 	end
 	
 	if string.sub(lowerMsg, 1, #prefix + 8) == prefix.."autoguns" then
     	settings.autoguns = true
-		Notify("Guns auto given.")
+		notify("Guns auto given.")
 	end
 
 	if string.sub(lowerMsg, 1, #prefix + 10) == prefix.."unautoguns" then
     	settings.autoguns = false
-		Notify("Guns no longer auto given.")
+		notify("Guns no longer auto given.")
 	end
 
 	if string.sub(lowerMsg, 1, #prefix + 3) == prefix.."esp" then
@@ -2201,12 +2270,12 @@ local function handleCommand(msg)
 	
 	if string.sub(lowerMsg, 1, #prefix + 8) == prefix.."enablere" then
     	settings.enablere = true
-		Notify("The reset button will no longer get disabled when you get tased!")
+		notify("The reset button will no longer get disabled when you get tased!")
 	end
 
 	if string.sub(lowerMsg, 1, #prefix + 9) == prefix.."disablere" then
     	settings.enablere = false
-		Notify("Disabled!")
+		notify("Disabled!")
 	end
 	
 end
@@ -2324,7 +2393,7 @@ TeleportTab:CreateButton({
     Name = "Go",
     Callback = function()
         if not selectedTeleport then
-            Notify("Select a location first!")
+            notify("Select a location first!")
             return
         end
 
@@ -2368,6 +2437,13 @@ TeleportTab2:CreateButton({
     Name = "Vehicle Goto",
     Callback = function()
 		vgoto(tcplayer)
+    end,
+})
+
+TeleportTab2:CreateButton({
+    Name = "Vehicle Kick",
+    Callback = function()
+		sitcar(LocalPlayer, "passenger", tcplayer)
     end,
 })
 
@@ -2448,7 +2524,7 @@ AutoTab:CreateButton({
                 table.remove(settings.autoguns_list, i)
                 found = true
                 print("Removed " .. aggun .. " from auto-guns list.")
-				Notify("Removed " .. aggun .. " from auto-guns list.")
+				notify("Removed " .. aggun .. " from auto-guns list.")
                 break
             end
         end
@@ -2456,7 +2532,7 @@ AutoTab:CreateButton({
         if not found then
             table.insert(settings.autoguns_list, aggun)
             print("Added " .. aggun .. " to auto-guns list.")
-			Notify("Added " .. aggun .. " to auto-guns list.")
+			notify("Added " .. aggun .. " to auto-guns list.")
         end
     end,
 })
@@ -2530,20 +2606,6 @@ ProtectTab:CreateToggle({
 -- Player Tab --
 -- Actions --
 PlayerTab:CreateSection("Actions")
-
-PlayerTab:CreateButton({
-    Name = "Sit In Car (Prioritise Driver)",
-    Callback = function()
-        sitin(true)
-    end,
-})
-
-PlayerTab:CreateButton({
-    Name = "Sit In Car (Passenger)",
-    Callback = function()
-        sitin(false)
-    end,
-})
 
 PlayerTab:CreateToggle({
     Name = "Infinite Jump",
@@ -2866,9 +2928,9 @@ AimbotTab:CreateButton({
 
         local allowedGuns = getgenv().aballowedguns
         if allowedGuns[abgun] then
-            allowedGuns[abgun] = false; Notify(abgun .. " disabled in aimlock")
+            allowedGuns[abgun] = false; notify(abgun .. " disabled in aimlock")
         else
-            allowedGuns[abgun] = true; Notify(abgun .. " enabled in aimlock")
+            allowedGuns[abgun] = true; notify(abgun .. " enabled in aimlock")
         end
     end,
 })
@@ -3146,5 +3208,5 @@ game.Players.LocalPlayer.OnTeleport:Connect(function(State)
 end)
 
 print("PrisonX executed! | Version: ".. version .." | Created by TS2021.")
-Notify("PrisonX executed! | Version: ".. version); die()
-Notify("This project is discontinued.", 10)
+notify("PrisonX executed! | Version: ".. version); die()
+notify("This project is discontinued.", 10)
