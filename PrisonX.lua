@@ -1028,13 +1028,18 @@ function r15(plr)
 end
 
 function sitcar(speaker, args, targetName, removeg)
+	local function call_end(removeg)
+		if removeg then
+			local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+			local bangAnim = Instance.new("Animation")
+			bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
+			bang = humanoid:LoadAnimation(bangAnim)
+			bang:Play(0.1, 1, 1)
+		end
+	end
+	
 	local speakerParts = getCharacterParts(speaker)
     if not speakerParts or not speakerParts.humanoid or not speakerParts.rootPart then return end
-
-    if speakerParts.seatPart then
-        notify("You are already sitting in a seat.")
-        return
-    end
 
     local mode = "any"
     local maxDistance = 10000
@@ -1067,6 +1072,17 @@ function sitcar(speaker, args, targetName, removeg)
             notify(targetPlayer.Name .. " is not in the driver's seat.")
             return
         end		
+    end
+
+    if speakerParts.seatPart then
+        local speakerVehicle = getTopModel(speakerParts.seatPart)
+        if targetVehicle and speakerVehicle == targetVehicle and targetPlayer and getCharacterParts(targetPlayer).seatPart:IsA("VehicleSeat") then
+            call_end(removeg)
+            return
+        else
+            notify("You are already sitting in a seat.")
+            return
+        end
     end
 
     local searchRoot = targetVehicle or workspace
@@ -1127,16 +1143,9 @@ function sitcar(speaker, args, targetName, removeg)
     else
         notify("Could not sit in the seat (it may be locked or out of range).")
 		return
-    end
-
-	task.wait()
-	if removeg then
-		local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
-		local bangAnim = Instance.new("Animation")
-		bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
-		bang = humanoid:LoadAnimation(bangAnim)
-		bang:Play(0.1, 1, 1)
 	end
+	
+	call_end(removeg)
 end
 
 ----------------------------------------------------------------------------------------
