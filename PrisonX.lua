@@ -1038,7 +1038,7 @@ function sitcar(speaker, args, targetName, removeg)
 
     local mode = "any"
     local maxDistance = 10000
-    local targetPlayer = nil
+    local targetPlayer = targetName
 
     for _, arg in ipairs(args) do
         local lower = string.lower(arg)
@@ -1046,11 +1046,7 @@ function sitcar(speaker, args, targetName, removeg)
             mode = "driver"
         elseif lower == "passenger" or lower == "p" then
             mode = "passenger"
-        elseif tonumber(arg) then
-            maxDistance = tonumber(arg)
-        elseif not targetPlayer then
-            targetPlayer = targetName
-        end
+		end
     end
 
     local targetVehicle = nil
@@ -1059,13 +1055,18 @@ function sitcar(speaker, args, targetName, removeg)
         if not targetParts or not targetParts.seatPart then
             notify(targetPlayer.Name .. " is not sitting in a vehicle.")
             return
-        end
-
+		end
+		
         targetVehicle = getTopModel(targetParts.seatPart)
         if not targetVehicle or not targetVehicle:FindFirstChildWhichIsA("VehicleSeat", true) then
             notify(targetPlayer.Name .. " is not in a valid vehicle.")
             return
         end
+		
+		if not targetParts.seatPart:IsA("VehicleSeat") and removeg then
+            notify(targetPlayer.Name .. " is not in the driver's seat.")
+            return
+        end		
     end
 
     local searchRoot = targetVehicle or workspace
