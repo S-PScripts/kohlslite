@@ -1131,10 +1131,11 @@ function sitcar(speaker, args, targetName, removeg)
 
 	task.wait()
 	if removeg then
-	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
-	local bangAnim = Instance.new("Animation")
-	bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
-	bang = humanoid:LoadAnimation(bangAnim)
+		local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
+		local bangAnim = Instance.new("Animation")
+		bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
+		bang = humanoid:LoadAnimation(bangAnim)
+		bang:Play(0.1, 1, 1)
 	end
 end
 
@@ -2430,23 +2431,30 @@ TeleportTab2:CreateButton({
 })
 
 TeleportTab2:CreateButton({
-    Name = "Go",
+    Name = "Goto",
     Callback = function()
 		tptop(tcplayer)
     end,
 })
 
 TeleportTab2:CreateButton({
-    Name = "Vehicle Goto",
+    Name = "Goto with Vehicle",
     Callback = function()
 		vgoto(LocalPlayer, tcplayer)
     end,
 })
 
 TeleportTab2:CreateButton({
-    Name = "Vehicle Sit",
+    Name = "Find Car",
     Callback = function()
 		sitcar(LocalPlayer, {"driver"}, nil, false)
+    end,
+})
+
+TeleportTab2:CreateButton({
+    Name = "Vehicle Sit",
+    Callback = function()
+		sitcar(LocalPlayer, {"passenger"}, tcplayer, false)
     end,
 })
 
