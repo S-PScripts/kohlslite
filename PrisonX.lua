@@ -1027,7 +1027,7 @@ function r15(plr)
 	end
 end
 
-function sitcar(speaker, args, targetName)
+function sitcar(speaker, args, targetName, removeg)
 	local speakerParts = getCharacterParts(speaker)
     if not speakerParts or not speakerParts.humanoid or not speakerParts.rootPart then return end
 
@@ -1129,10 +1129,12 @@ function sitcar(speaker, args, targetName)
     end
 
 	task.wait()
+	if removeg then
 	local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
 	local bangAnim = Instance.new("Animation")
 	bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
 	bang = humanoid:LoadAnimation(bangAnim)
+	end
 end
 
 ----------------------------------------------------------------------------------------
@@ -2441,9 +2443,16 @@ TeleportTab2:CreateButton({
 })
 
 TeleportTab2:CreateButton({
+    Name = "Vehicle Sit",
+    Callback = function()
+		sitcar(LocalPlayer, {"driver"}, nil, false)
+    end,
+})
+
+TeleportTab2:CreateButton({
     Name = "Vehicle Kick",
     Callback = function()
-		sitcar(LocalPlayer, "passenger", tcplayer)
+		sitcar(LocalPlayer, {"passenger"}, tcplayer, true)
     end,
 })
 
