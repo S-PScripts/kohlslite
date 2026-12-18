@@ -1035,10 +1035,10 @@ function sitcar(speaker, args, targetName, removeg)
 			local ospc = cloneref(speaker.Character)
 			local bangAnim = Instance.new("Animation")
 			bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
-			speaker.Character = nil		
 			bang = humanoid:LoadAnimation(bangAnim)
 			bang:Play(0.1, 1, 1)	
-			--task.wait()
+			speaker.Character = nil		
+			task.wait()
 			bang:Stop()
 			nHuman:Destroy()
 			humanoid.Sit = false
