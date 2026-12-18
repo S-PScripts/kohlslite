@@ -1,4 +1,4 @@
--- PrisonX v1.4 by TS2021 [OPEN-SOURCE]
+-- PrisonX v1.42 by TS2021 [OPEN-SOURCE]
 -- Not updated constantly
 
 --[[
@@ -143,7 +143,7 @@ local function notify(text, time)
     end)
 end
 
-local version = "v1.4S544u4jP"
+local version = "v1.42"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
