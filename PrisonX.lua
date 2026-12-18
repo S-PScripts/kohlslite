@@ -143,7 +143,7 @@ local function notify(text, time)
     end)
 end
 
-local version = "v1.421"
+local version = "v1.422"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
@@ -1030,15 +1030,21 @@ end
 function sitcar(speaker, args, targetName, removeg)
 	local function call_end()
 		if removeg then
-			local humanoid = cloneref(targetName.Character:FindFirstChildWhichIsA("Humanoid"))
+			local humanoid = cloneref(speaker.Character:FindFirstChildWhichIsA("Humanoid"))
+			local nHuman = humanoid:Clone()
+			local ospc = cloneref(speaker.Character)
+			speaker.Character = nil		
 			local bangAnim = Instance.new("Animation")
-			bangAnim.AnimationId = not r15(targetName) and "rbxassetid://148840371" or "rbxassetid://5918726674"
+			bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
 			bang = humanoid:LoadAnimation(bangAnim)
-			bang:Play(0.1, 1, 1)
-			task.wait()
+			bang:Play(0.1, 1, 1)	
+			--task.wait()
 			bang:Stop()
+			nHuman:Destroy()
 			humanoid.Sit = false
 			humanoid.Jump = true
+			task.wait()
+			speaker.Character = ospc
 		end
 	end
 	
