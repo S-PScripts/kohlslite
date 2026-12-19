@@ -16,7 +16,6 @@ TP Back Upon Respawn
 
 Remove doors (-nodoors) / Add doors (-adddoors) - CLIENT-SIDE!
 Destroy doors (-ddoors) - CLIENT-SIDE!
-Spam open doors (must be a guard/have a keycard) (-sodoors / -unsodoors) - Patched
 
 Remove jump cooldown (anti-jump removal) (-rjc)
 Auto anti-jump removal (-aajr/-unajr)
@@ -99,6 +98,11 @@ local settings = {
 	-- Old gun sounds
 	oldsounds = true,
 	oldsoundsmeonly = false, -- if you want it to just apply to your guns
+
+	-- Kill aura
+	killaura = false,
+	killaura_radius = 10,
+	killaura_sphere = false, -- see the area affected
 	
 	-- Hide trees
 	htrees = false,
@@ -200,7 +204,7 @@ local Teams = game:GetService("Teams")
 
 -- will not be readded for PL Legacy
 local TeamEvent = ReplicatedStorage.Remotes:WaitForChild("RequestTeamChange")
---local meleeEvent = ReplicatedStorage.meleeEvent
+local meleeEvent = ReplicatedStorage.meleeEvent
 
 local TeamList = {"Criminals", "Inmates", "Guards"}
 
@@ -701,14 +705,170 @@ end
 
 ----------------------------------------------------------------------------------------
 
--- Hook __namecall
-local namecall
+ka_wl = {}
+
+-- kill aura whitelist
+function kill_aura_wl(lcplayer, lcplayerN)
+        if not lcplayer then
+            warn("No player selected")
+            return
+        end
+
+        local playerName = lcplayerN
+        local index = table.find(ka_wl, playerName)
+
+        if index then
+            table.remove(ka_wl, index)
+            print(playerName .. " unwhitelisted from kill aura.")
+			Notify(playerName .. " unwhitelisted from kill aura.")
+        else
+            table.insert(ka_wl, playerName)
+            print(playerName .. " whitelisted from kill aura.")
+			Notify(playerName .. " whitelisted from kill aura.")
+        end
+end
+
+-- Kill aura
+katypes = {
+	"All",
+	"Criminals",
+	"Inmates",
+	"Guards",
+	"Criminals + Inmates",
+	"Criminals + Guards",
+	"Inmates + Guards",
+	"Other Teams"
+}
+
+local function UpdateKillableTeams(v)
+  --  print("UpdateKillableTeams called with:", v)
+    local lteam = LocalPlayer.Team.Name
+    settings.katype = v
+
+    local allowed = {}
+
+    if settings.katype == "All" then
+        allowed = {"Criminals", "Inmates", "Guards"}
+    elseif settings.katype == "Criminals" then
+        allowed = {"Criminals"}
+    elseif settings.katype == "Inmates" then
+        allowed = {"Inmates"}
+    elseif settings.katype == "Guards" then
+        allowed = {"Guards"}
+    elseif settings.katype == "Criminals + Inmates" then
+        allowed = {"Criminals", "Inmates"}
+    elseif settings.katype == "Criminals + Guards" then
+        allowed = {"Criminals", "Guards"}
+    elseif settings.katype == "Inmates + Guards" then
+        allowed = {"Inmates", "Guards"}
+    elseif settings.katype == "Other Teams" then
+        if lteam == "Inmates" then allowed = {"Criminals", "Guards"}
+        elseif lteam == "Criminals" then allowed = {"Inmates", "Guards"}
+        elseif lteam == "Guards" then allowed = {"Criminals", "Inmates"}
+        end
+  --  else
+  --      print("ERROR: Unknown katype!", settings.katype)
+    end
+
+    settings.katype_allowed = allowed
+end
+
+local function IsKillable(plr)
+	local char = plr.Character
+	
+    -- Can't kill yourself
+    if plr == LocalPlayer then
+        return false
+    end
+
+	-- do not kill innocent inmates as a guard
+    if LocalPlayer.Team.Name == "Guards" and plr.Team.Name == "Inmates" then
+		if not char:GetAttribute("Hostile") then
+			return false
+		end
+	end
+
+    -- If team check is disabled, anyone else is killable
+    if not settings.katc then
+		-- print("Team check is disabled, killing")
+        return true
+    end
+
+    -- Target's team
+    local ttname = plr.Team.Name
+	-- print("Target team is".. ttname)
+    for _, teamName in ipairs(settings.katype_allowed) do
+		-- print("Finding " .. teamName)
+        if ttname == teamName then
+			-- print("Return it")
+            return true
+        end
+    end
+end
+
+settings.katype = settings.katype or "All"
+UpdateKillableTeams(settings.katype)
+
+-- Sphere visual
+local sphere = Instance.new("Part")
+sphere.Shape = Enum.PartType.Ball
+sphere.Size = Vector3.new(settings.killaura_radius * 2, settings.killaura_radius * 2, settings.killaura_radius * 2)
+sphere.Anchored = true
+sphere.CanCollide = false
+sphere.Material = Enum.Material.ForceField
+sphere.Color = Color3.fromRGB(255, 0, 50)
+sphere.Transparency = settings.killaura_sphere and 0.6 or 1
+sphere.Parent = workspace
+
+RunService.Heartbeat:Connect(function()
+    if not settings.killaura then
+        sphere.Transparency = 1
+        return
+    end
+
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    -- Update sphere visuals
+    sphere.Size = Vector3.new(settings.killaura_radius * 2, settings.killaura_radius * 2, settings.killaura_radius * 2)
+    sphere.Transparency = settings.killaura_sphere and 0.6 or 1
+    sphere.Position = hrp.Position
+
+    -- Get targets in radius
+    local touching = workspace:GetPartBoundsInRadius(hrp.Position, settings.killaura_radius)
+    local hitList = {}
+
+    for _, part in ipairs(touching) do
+        local model = part.Parent
+        local hum = model and model:FindFirstChild("Humanoid")
+        if hum then
+            local targetPlayer = Players:GetPlayerFromCharacter(model)
+            if targetPlayer and targetPlayer ~= player and not hitList[targetPlayer] then
+				if table.find(ka_wl, targetPlayer.Name) then
+					--
+				else
+					if not IsKillable(targetPlayer) then
+						--
+					else
+						hitList[targetPlayer] = true
+                		meleeEvent:FireServer(targetPlayer, 1, 1)
+					end
+            	end
+			end
+        end
+    end
+end)
+
+----------------------------------------------------------------------------------------
+
+local bookergu
 if hookmetamethod then
-namecall = hookmetamethod(game, "__namecall", function(self, ...)
+bookergu = hookmetamethod(game, "__namecall", function(self, ...)
     local method = getnamecallmethod()
     
     if method == "GetAttributes" then
-        local result = namecall(self, ...)
+        local result = bookergu(self, ...)
 
         if settings.auto_fg then
             result.AutoFire = true
@@ -719,7 +879,7 @@ namecall = hookmetamethod(game, "__namecall", function(self, ...)
         return result
     end
 
-    return namecall(self, ...)
+    return bookergu(self, ...)
 end)     
 else
 	warn("Executor does not support hookmetamethod; gun mods unavailable.")
@@ -2715,6 +2875,60 @@ CombatTab:CreateSlider({
     end,
 })
 
+CombatTab:CreateSection("Aura Settings")
+CombatTab:CreateSection("Kill Aura")
+
+CombatTab:CreateToggle({
+    Name = "Kill Aura",
+    CurrentValue = settings.killaura,
+    Flag = "KillAuraToggle",
+    Callback = function(Value)
+        settings.killaura = Value
+    end,
+})
+
+CombatTab:CreateToggle({
+    Name = "Kill Aura Sphere",
+    CurrentValue = settings.killaura_sphere,
+    Flag = "KASphereToggle",
+    Callback = function(Value)
+        settings.killaura_sphere = Value
+    end,
+})
+
+CombatTab:CreateSlider({
+    Name = "Kill Aura Radius",
+    Range = {1, 10},
+    Increment = 1,
+    Suffix = "studs",
+    CurrentValue = settings.killaura_radius,
+    Flag = "KARadiusSlider",
+    Callback = function(Value)
+        settings.killaura_radius = Value
+    end,
+})
+
+CombatTab:CreateToggle({
+    Name = "Team Check",
+    CurrentValue = settings.katc,
+    Flag = "KillAuraTCToggle",
+    Callback = function(Value)
+        settings.katc = Value
+    end,
+})
+
+CombatTab:CreateDropdown({
+    Name = "Teams Allowed",
+    Options = katypes,
+    CurrentValue = settings.katype,
+    Flag = "KillAuraTeamDropdown",
+    Callback = function(Option)
+		opt = Option[1]
+        UpdateKillableTeams(opt)
+        --print("Updated")
+    end,
+})
+
 -- Teleport Tab --
 -- Locations --
 local selectedTeleport = nil
@@ -3435,6 +3649,22 @@ LCTab:CreateButton({
     Callback = function()
         for _, sniper in ipairs(gamepasses.snipers) do
     		print(sniper)
+		end
+    end,
+})
+
+LCTab:CreateButton({
+    Name = "Add/Remove from Kill Aura WL",
+    Callback = function()
+        kill_aura_wl(lcplayer, lcplayer.Name)
+    end,
+})
+
+LCTab:CreateButton({
+    Name = "Print KA WL List",
+    Callback = function()
+        for _, ka in ipairs(ka_wl) do
+    		print(ka)
 		end
     end,
 })
