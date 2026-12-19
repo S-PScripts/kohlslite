@@ -1073,7 +1073,7 @@ function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 	vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
 end
 
-function spawnCar(speakerParts, mode, maxDistance)
+function spawnCar(speakerParts, mode, maxDistance, ignoreExisting)
 	local prisonItems = workspace:FindFirstChild("Prison_ITEMS")
 	local buttons = prisonItems and prisonItems:FindFirstChild("buttons")
 	local buttonChild = buttons and buttons:GetChildren()[8]
@@ -1085,6 +1085,15 @@ function spawnCar(speakerParts, mode, maxDistance)
 		return nil, "missing_spawner"
 	end
 
+	local existingSeats = {}
+	if ignoreExisting then
+		for _, desc in ipairs(workspace:GetDescendants()) do
+			if desc:IsA("Seat") or desc:IsA("VehicleSeat") then
+				existingSeats[desc] = true
+			end
+		end
+	end
+
 	speakerParts.character:PivotTo(spawner:GetPivot() + Vector3.new(0, 3, 0))
 
 	local seat = nil
@@ -1093,7 +1102,18 @@ function spawnCar(speakerParts, mode, maxDistance)
 		pcall(function()
 			event:InvokeServer(spawner)
 		end)
-		seat = findNearestSeat(speakerParts.rootPart, mode, maxDistance, nil)
+
+		if ignoreExisting then
+			for _, desc in ipairs(workspace:GetDescendants()) do
+				if desc:IsA("VehicleSeat") and not existingSeats[desc] and not desc.Occupant and not desc.Disabled then
+					seat = desc
+					break
+				end
+			end
+		else
+			seat = findNearestSeat(speakerParts.rootPart, mode, maxDistance, nil)
+		end
+
 		if not seat then task.wait() end
 	until seat or tick() >= spawnTimeout
 
@@ -1217,23 +1237,27 @@ function sitcar(speaker, args, targetPlayer, removeg)
 	end
 end
 
-function bringcar(speaker)
+function bringcar(speaker, forceSpawn)
 	local function runBringOnce(targetSeat)
 		local speakerParts = getCharacterParts(speaker)
 		if not speakerParts or not speakerParts.humanoid or not speakerParts.rootPart then return nil end
 
 		local originalPos = speakerParts.rootPart:GetPivot()
 		local maxDistance = 10000
-		local seat = targetSeat or findNearestSeat(speakerParts.rootPart, "driver", maxDistance, nil)
+		local seat = targetSeat
+
+		if not seat and not forceSpawn then
+			seat = findNearestSeat(speakerParts.rootPart, "driver", maxDistance, nil)
+		end
 
 		if not seat then
-			local spawnedSeat, err = spawnCar(speakerParts, "driver", maxDistance)
+			local spawnedSeat, err = spawnCar(speakerParts, "driver", maxDistance, forceSpawn == true)
 			if err == "missing_spawner" then
-				notify("No cars available and Car Spawner could not be found.")
+				notify(forceSpawn and "Car Spawner could not be found." or "No cars available and Car Spawner could not be found.")
 				return nil
 			elseif not spawnedSeat then
 				speakerParts.character:PivotTo(originalPos)
-				notify("Failed to find or spawn a vehicle.")
+				notify(forceSpawn and "Failed to spawn a new vehicle." or "Failed to find or spawn a vehicle.")
 				return nil
 			end
 			seat = spawnedSeat
@@ -1273,7 +1297,7 @@ function bringcar(speaker)
 	task.wait(0.25)
 
 	if runBringOnce(broughtSeat) then
-		notify("Brought vehicle to your location!")
+		notify(forceSpawn and "Spawned and brought vehicle to your location!" or "Brought vehicle to your location!")
 	end
 end
 
@@ -2663,7 +2687,14 @@ TeleportTab2:CreateButton({
 TeleportTab2:CreateButton({
     Name = "Bring Car",
     Callback = function()
-        bringcar(LocalPlayer)
+        bringcar(LocalPlayer, false)
+    end,
+})
+
+TeleportTab2:CreateButton({
+    Name = "Spawn + Bring Car",
+    Callback = function()
+        bringcar(LocalPlayer, true)
     end,
 })
 
