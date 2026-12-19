@@ -580,7 +580,8 @@ local function GetGun(GunName)
         Giver.Transparency = 1
     end
 	local hrp = LocalPlayer.Character:WaitForChild("HumanoidRootPart")
-	hrp.CFrame = Giver.CFrame * CFrame.new(math.random(-2, 2),0,0)
+	-- hrp.CFrame = Giver.CFrame * CFrame.new(math.random(-2, 2),0,0)
+	Giver.CFrame = hrp.CFrame * CFrame.new(math.random(-2, 2), 0, 0)
     repeat task.wait()
        
     until GetTool(GunName)
