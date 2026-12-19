@@ -591,8 +591,14 @@ local function GetGun(GunName)
 
     local hrp = LocalPlayer.Character:WaitForChild("HumanoidRootPart")
     print("Starting movement loop")
-
+print("Giver:", Giver:GetFullName())
+print("Class:", Giver.ClassName)
+print("Anchored:", Giver.Anchored)
+print("Position before:", Giver.Position)
+	
 	Giver.CFrame = hrp.CFrame * CFrame.new(math.random(-2, 2), 0, 0)
+	print("Position after:", Giver.Position)
+
     repeat
         task.wait()
     until GetTool(GunName)
