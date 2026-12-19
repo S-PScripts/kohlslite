@@ -587,14 +587,14 @@ local function GetGun(GunName)
 
     local hrp = LocalPlayer.Character:WaitForChild("HumanoidRootPart")
 
-	hrp.Anchored = true
+	--hrp.Anchored = true
 
     repeat
 		hrp.CFrame = Giver.CFrame * CFrame.new(math.random(-2, 2), 2, 0)
-        task.wait(0.2)
+        task.wait(0.1)
     until GetTool(GunName)
 	
-	hrp.Anchored = false
+	--hrp.Anchored = false
 end
 
 -- Fix camera
