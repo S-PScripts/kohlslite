@@ -595,7 +595,8 @@ print("Giver:", Giver:GetFullName())
 print("Class:", Giver.ClassName)
 print("Anchored:", Giver.Anchored)
 print("Position before:", Giver.Position)
-	
+	print("Selected giver:", Giver:GetFullName())
+print("Parent:", Giver.Parent:GetFullName())
 	Giver.CFrame = hrp.CFrame * CFrame.new(math.random(-2, 2), 0, 0)
 	print("Position after:", Giver.Position)
 
