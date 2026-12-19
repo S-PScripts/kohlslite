@@ -475,7 +475,6 @@ end
 table.sort(TeleportDisplayNames)
 
 
--- Teleport to location
 local function teleportTo(id)
     local data = Teleports[id]
     if not data then
@@ -484,8 +483,19 @@ local function teleportTo(id)
     end
 
     local char = LocalPlayer.Character
+    local humanoid = char and char:FindFirstChildOfClass("Humanoid")
     local hrp = char and char:FindFirstChild("HumanoidRootPart")
     if not hrp then return end
+
+    local seatPart = humanoid and humanoid.SeatPart
+    if seatPart and seatPart:IsA("VehicleSeat") then
+        local vehicleModel = getTopModel(seatPart)
+        if vehicleModel then
+            moveVehicleToCFrame(seatPart, vehicleModel, data.cframe)
+            notify("Teleported vehicle to: " .. data.name)
+            return
+        end
+    end
 
     hrp.CFrame = data.cframe
     notify("Teleported to: " .. data.name)
@@ -961,12 +971,12 @@ function tptop(player)
     end
 end
 
-local function getRoot(char)
+function getRoot(char)
 	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
 	return humanoid and humanoid.RootPart or nil
 end
 
-local function getTopModel(instance)
+function getTopModel(instance)
 	local model = instance:FindFirstAncestorWhichIsA("Model")
 	while model and model.Parent and model.Parent ~= workspace and model.Parent:IsA("Model") do
 		model = model.Parent
@@ -974,7 +984,7 @@ local function getTopModel(instance)
 	return model
 end
 
-local function getCharacterParts(player)
+function getCharacterParts(player)
 	local character = player and player.Character
 	if not character then return nil end
 
@@ -987,14 +997,14 @@ local function getCharacterParts(player)
 	}
 end
 
-local function resetVelocity(part)
+function resetVelocity(part)
 	if part then
 		part.AssemblyLinearVelocity = Vector3.zero
 		part.AssemblyAngularVelocity = Vector3.zero
 	end
 end
 
-local function isPartOfVehicle(seat, knownVehicle)
+function isPartOfVehicle(seat, knownVehicle)
 	if knownVehicle or seat:IsA("VehicleSeat") then
 		return true
 	end
@@ -1002,12 +1012,12 @@ local function isPartOfVehicle(seat, knownVehicle)
 	return topModel ~= nil and topModel:FindFirstChildWhichIsA("VehicleSeat", true) ~= nil
 end
 
-local function r15(plr)
+function r15(plr)
 	local humanoid = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
 	return humanoid and humanoid.RigType == Enum.HumanoidRigType.R15
 end
 
-local function findNearestSeat(rootPart, mode, maxDistance, targetVehicle)
+function findNearestSeat(rootPart, mode, maxDistance, targetVehicle)
 	local searchRoot = targetVehicle or workspace
 	local nearestSeat = nil
 	local shortestDist = targetVehicle and math.huge or maxDistance
@@ -1042,7 +1052,7 @@ local function findNearestSeat(rootPart, mode, maxDistance, targetVehicle)
 	return nearestSeat
 end
 
-local function sitInSeat(speakerParts, seat)
+function sitInSeat(speakerParts, seat)
 	local timeout = tick() + 2
 	repeat
 		resetVelocity(speakerParts.rootPart)
@@ -1056,14 +1066,14 @@ local function sitInSeat(speakerParts, seat)
 	return speakerParts.humanoid.SeatPart == seat
 end
 
-local function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
+function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 	resetVelocity(seatPart)
 	local targetCFrame = CFrame.new(destinationCFrame.Position + Vector3.new(0, 3, 0))
 	local offsetFromSeat = seatPart.CFrame:ToObjectSpace(vehicleModel:GetPivot())
 	vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
 end
 
-local function spawnCar(speakerParts, mode, maxDistance)
+function spawnCar(speakerParts, mode, maxDistance)
 	local prisonItems = workspace:FindFirstChild("Prison_ITEMS")
 	local buttons = prisonItems and prisonItems:FindFirstChild("buttons")
 	local buttonChild = buttons and buttons:GetChildren()[8]
