@@ -44,9 +44,6 @@ Credits to github.com/tomatotxt for the initial code
 Credits to github.com/NewMatheusDC for a bit of the GUI
 ]]
 
--- Infinite yield for speed, jump power
-loadstring(game:HttpGet('https://raw.githubusercontent.com/S-PScripts/infiniteyield/aa8f518c771d3cc5cb4b165f2511aae05a3e648f/source'))()
-
 if getgenv().plx_executed then
 	warn("PrisonX is already executed.") 
 	return 
