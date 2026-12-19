@@ -1172,6 +1172,8 @@ local function reseatCharacter(speakerParts, seat)
 	local humanoid = speakerParts and speakerParts.humanoid
 	if not humanoid or not seat then return end
 
+	task.wait(0.15)
+
 	humanoid.Sit = false
 	humanoid.Jump = true
 
@@ -1180,7 +1182,7 @@ local function reseatCharacter(speakerParts, seat)
 		task.wait()
 	until humanoid.SeatPart == nil or tick() >= timeout
 
-	task.wait()
+	task.wait(0.05)
 	sitInSeat(speakerParts, seat)
 end
 
