@@ -163,7 +163,7 @@ local Window = Rayfield:CreateWindow({
 local MainTab = Window:CreateTab("Main Features", nil)
 local CombatTab = Window:CreateTab("Combat", nil)
 local TeleportTab = Window:CreateTab("Teleport", nil)
-local TeleportTab2 = Window:CreateTab("Teleport2", nil)
+local TeleportTab2 = Window:CreateTab("Vehicles", nil)
 local AutoTab = Window:CreateTab("Automation", nil)
 local ProtectTab = Window:CreateTab("Protection", nil)
 local PlayerTab = Window:CreateTab("Player", nil)
@@ -1063,25 +1063,31 @@ local function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 	vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
 end
 
-function vgoto(speaker, targetPlayer)
-	local speakerParts = getCharacterParts(speaker)
-	if not speakerParts or not speakerParts.humanoid then return end
+local function spawnCar(speakerParts, mode, maxDistance)
+	local prisonItems = workspace:FindFirstChild("Prison_ITEMS")
+	local buttons = prisonItems and prisonItems:FindFirstChild("buttons")
+	local buttonChild = buttons and buttons:GetChildren()[8]
+	local spawner = buttonChild and buttonChild:FindFirstChild("Car Spawner")
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local event = remotes and remotes:FindFirstChild("InteractWithItem")
 
-	if not speakerParts.seatPart then
-		notify("Make sure you're sitting in a vehicle.")
-		return
+	if not spawner or not event then
+		return nil, "missing_spawner"
 	end
 
-	local vehicleModel = getTopModel(speakerParts.seatPart)
-	if not vehicleModel then
-		notify("Could not find a valid vehicle model.")
-		return
-	end
+	speakerParts.character:PivotTo(spawner:GetPivot() + Vector3.new(0, 3, 0))
 
-	local targetParts = getCharacterParts(targetPlayer)
-	if not targetParts or not targetParts.rootPart then return end
+	local seat = nil
+	local spawnTimeout = tick() + 2
+	repeat
+		pcall(function()
+			event:InvokeServer(spawner)
+		end)
+		seat = findNearestSeat(speakerParts.rootPart, mode, maxDistance, nil)
+		if not seat then task.wait() end
+	until seat or tick() >= spawnTimeout
 
-	moveVehicleToCFrame(speakerParts.seatPart, vehicleModel, targetParts.rootPart:GetPivot())
+	return seat, nil
 end
 
 function sitcar(speaker, args, targetPlayer, removeg)
@@ -1144,6 +1150,24 @@ function sitcar(speaker, args, targetPlayer, removeg)
 	end
 
 	local nearestSeat = findNearestSeat(speakerParts.rootPart, mode, maxDistance, targetVehicle)
+	local wasSpawned = false
+
+	if not nearestSeat and not targetPlayer then
+		local originalPos = speakerParts.rootPart:GetPivot()
+		local spawnedSeat, err = spawnCar(speakerParts, mode, maxDistance)
+
+		if err == "missing_spawner" then
+			notify("No cars available and Car Spawner could not be found.")
+			return
+		elseif not spawnedSeat then
+			speakerParts.character:PivotTo(originalPos)
+			notify("Failed to find or spawn a vehicle.")
+			return
+		end
+
+		nearestSeat = spawnedSeat
+		wasSpawned = true
+	end
 
 	if not nearestSeat then
 		local label = (mode == "any") and "vehicle" or mode
@@ -1155,11 +1179,29 @@ function sitcar(speaker, args, targetPlayer, removeg)
 	end
 
 	if sitInSeat(speakerParts, nearestSeat) then
-		local destination = targetPlayer
-			and (targetPlayer.Name .. "'s vehicle (" .. nearestSeat.Name .. ")")
-			or nearestSeat.Name
-		notify("Seated in " .. destination .. "!")
-		call_end()
+		if wasSpawned or mode == "driver" then
+			task.wait(0.15)
+			speakerParts.humanoid.Sit = false
+			speakerParts.humanoid.Jump = true
+
+			local timeout = tick() + 1
+			repeat
+				task.wait()
+			until speakerParts.humanoid.SeatPart == nil or tick() >= timeout
+
+			task.wait(0.25)
+			sitInSeat(speakerParts, nearestSeat)
+		end
+
+		if speakerParts.humanoid.SeatPart == nearestSeat then
+			local destination = targetPlayer
+				and (targetPlayer.Name .. "'s vehicle (" .. nearestSeat.Name .. ")")
+				or nearestSeat.Name
+			notify("Seated in " .. destination .. "!")
+			call_end()
+		else
+			notify("Could not re-seat into the vehicle.")
+		end
 	else
 		notify("Could not sit in the seat (it may be locked or out of range).")
 	end
@@ -1175,34 +1217,16 @@ function bringcar(speaker)
 		local seat = targetSeat or findNearestSeat(speakerParts.rootPart, "driver", maxDistance, nil)
 
 		if not seat then
-			local prisonItems = workspace:FindFirstChild("Prison_ITEMS")
-			local buttons = prisonItems and prisonItems:FindFirstChild("buttons")
-			local buttonChild = buttons and buttons:GetChildren()[8]
-			local spawner = buttonChild and buttonChild:FindFirstChild("Car Spawner")
-			local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-			local event = remotes and remotes:FindFirstChild("InteractWithItem")
-
-			if not spawner or not event then
+			local spawnedSeat, err = spawnCar(speakerParts, "driver", maxDistance)
+			if err == "missing_spawner" then
 				notify("No cars available and Car Spawner could not be found.")
 				return nil
+			elseif not spawnedSeat then
+				speakerParts.character:PivotTo(originalPos)
+				notify("Failed to find or spawn a vehicle.")
+				return nil
 			end
-
-			speakerParts.character:PivotTo(spawner:GetPivot() + Vector3.new(0, 3, 0))
-
-			local spawnTimeout = tick() + 2
-			repeat
-				pcall(function()
-					event:InvokeServer(spawner)
-				end)
-				seat = findNearestSeat(speakerParts.rootPart, "driver", maxDistance, nil)
-				if not seat then task.wait() end
-			until seat or tick() >= spawnTimeout
-		end
-
-		if not seat then
-			speakerParts.character:PivotTo(originalPos)
-			notify("Failed to find or spawn a vehicle.")
-			return nil
+			seat = spawnedSeat
 		end
 
 		if sitInSeat(speakerParts, seat) then
@@ -1243,6 +1267,74 @@ function bringcar(speaker)
 	end
 end
 
+local vtpwalking = nil
+local vtpwalkSpeed = 5
+
+function startVtpwalk(speaker, speed)
+	if vtpwalking then
+		vtpwalking:Disconnect()
+		vtpwalking = nil
+	end
+
+	vtpwalkSpeed = tonumber(speed) or vtpwalkSpeed
+
+	vtpwalking = RunService.Heartbeat:Connect(function(delta)
+		local character = speaker and speaker.Character
+		local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
+		local seat = humanoid and humanoid.SeatPart
+
+		if not (character and humanoid and humanoid.Parent) then
+			if vtpwalking then vtpwalking:Disconnect() end
+			return
+		end
+
+		if not seat or (not seat:IsA("VehicleSeat") and not seat:IsA("Seat")) then
+			return
+		end
+
+		local vehicleModel = getTopModel(seat)
+		if not vehicleModel then return end
+
+		local forward = 0
+		local right = 0
+
+		if not UserInputService:GetFocusedTextBox() then
+			if UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up) then
+				forward += 1
+			end
+			if UserInputService:IsKeyDown(Enum.KeyCode.S) or UserInputService:IsKeyDown(Enum.KeyCode.Down) then
+				forward -= 1
+			end
+			if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then
+				right += 1
+			end
+			if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then
+				right -= 1
+			end
+		end
+
+		if forward ~= 0 or right ~= 0 then
+			local flatLook = Vector3.new(seat.CFrame.LookVector.X, 0, seat.CFrame.LookVector.Z)
+			local flatRight = Vector3.new(seat.CFrame.RightVector.X, 0, seat.CFrame.RightVector.Z)
+
+			if flatLook.Magnitude > 0 then flatLook = flatLook.Unit end
+			if flatRight.Magnitude > 0 then flatRight = flatRight.Unit end
+
+			local moveDir = (flatLook * forward) + (flatRight * right)
+			if moveDir.Magnitude > 0 then
+				local step = moveDir.Unit * vtpwalkSpeed * delta * 10
+				vehicleModel:PivotTo(vehicleModel:GetPivot() + step)
+			end
+		end
+	end)
+end
+
+function stopVtpwalk()
+	if vtpwalking then
+		vtpwalking:Disconnect()
+		vtpwalking = nil
+	end
+end
 
 ----------------------------------------------------------------------------------------
 
@@ -2542,8 +2634,10 @@ TeleportTab2:CreateButton({
     end,
 })
 
+TeleportTab2:CreateSection("Vehicle Controls")
+
 TeleportTab2:CreateButton({
-    Name = "Goto with Vehicle",
+    Name = "Goto Player with Vehicle",
     Callback = function()
 		vgoto(LocalPlayer, tcplayer)
     end,
@@ -2564,16 +2658,62 @@ TeleportTab2:CreateButton({
 })
 
 TeleportTab2:CreateButton({
-    Name = "Vehicle Sit",
+    Name = "Vehicle Sit In Player's Car",
     Callback = function()
         sitcar(LocalPlayer, {"passenger"}, tcplayer, false)
     end,
 })
 
 TeleportTab2:CreateButton({
-    Name = "Vehicle Kick",
+    Name = "Vehicle Kick Player",
     Callback = function()
         sitcar(LocalPlayer, {"passenger"}, tcplayer, true)
+    end,
+})
+
+TeleportTab2:CreateToggle({
+    Name = "Vehicle TPWalk",
+    CurrentValue = settings.auto_fg,
+    Flag = "FastGunsToggle",
+    Callback = function(Value)
+        if Value then
+			startVtpwalk(LocalPlayer, vtpwalkSpeed)
+		else
+			stopVtpwalk()
+		end
+    end,
+})
+
+TeleportTab2:CreateSlider({
+    Name = "VTPWalk Speed",
+    Range = {5, 50},
+    Increment = 1,
+    Suffix = "STUDS",
+    CurrentValue = vtpwalkSpeed,
+    Flag = "VTPSlider",
+    Callback = function(Value)
+        vtpwalkSpeed = Value
+    end,
+})
+
+TeleportTab2:CreateSlider({
+	Name = "Max Car Speed",
+	CurrentValue = 100,
+	Range = {50, 200},
+	Increment = 1,
+	Suffix = "",
+	Flag = "CarSpeedSlider",
+	Callback = function(Value)
+		tms = Value
+	end,
+})
+
+TeleportTab2:CreateToggle({
+    Name = "Use Max Speed",
+    CurrentValue = false,
+    Flag = "CSpeedToggle",
+    Callback = function(Value)
+		speedSwitch(tms, Value)
     end,
 })
 
@@ -3247,27 +3387,6 @@ OtherTab:CreateToggle({
     Callback = function(Value)
         settings.htrees = Value
 		htrees(settings.htrees)
-    end,
-})
-
-OtherTab:CreateSlider({
-	Name = "Max Car Speed",
-	CurrentValue = 100,
-	Range = {50, 200},
-	Increment = 1,
-	Suffix = "",
-	Flag = "CarSpeedSlider",
-	Callback = function(Value)
-		tms = Value
-	end,
-})
-
-OtherTab:CreateToggle({
-    Name = "Use Max Speed",
-    CurrentValue = false,
-    Flag = "CSpeedToggle",
-    Callback = function(Value)
-		speedSwitch(tms, Value)
     end,
 })
 
