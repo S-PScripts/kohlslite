@@ -143,7 +143,7 @@ local function notify(text, time)
     end)
 end
 
-local version = "v1.424"
+local version = "v1.425"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
@@ -588,9 +588,10 @@ local function GetGun(GunName)
     local character = LocalPlayer.Character
 
 	--hrp.Anchored = true
+		character:PivotTo(Giver.CFrame * CFrame.new(math.random(-2, 2), 2, 0))
 
     repeat
-		character:PivotTo(Giver.CFrame * CFrame.new(math.random(-2, 2), 2, 0))
+		-- character:PivotTo(Giver.CFrame * CFrame.new(math.random(-2, 2), 2, 0))
         task.wait(0.1)
     until GetTool(GunName)
 	
