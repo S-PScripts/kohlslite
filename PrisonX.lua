@@ -199,7 +199,7 @@ local Camera = workspace.Camera
 local Teams = game:GetService("Teams")
 
 -- will not be readded for PL Legacy
---local TeamEvent = ReplicatedStorage.Remotes:WaitForChild("RequestTeamChange")
+local TeamEvent = ReplicatedStorage.Remotes:WaitForChild("RequestTeamChange")
 --local meleeEvent = ReplicatedStorage.meleeEvent
 
 local TeamList = {"Criminals", "Inmates", "Guards"}
@@ -642,7 +642,7 @@ local function SwitchToCriminalAndReturn(dih, ocf)
 
     -- teleport to crim spawn pad
     hrp.CFrame = crimPad.CFrame
-    notify("Teleported to Criminal Spawn...")
+    -- notify("Teleported to Criminal Spawn...")
 
     -- wait until team actually changes
     repeat task.wait() until LocalPlayer.Team == Teams.Criminals
@@ -723,6 +723,86 @@ namecall = hookmetamethod(game, "__namecall", function(self, ...)
 end)     
 else
 	warn("Executor does not support hookmetamethod; gun mods unavailable.")
+end
+
+local lastTeamEventTime = 0
+local COOLDOWN = 10.2
+
+function ChangeTeam(targetTeam)
+	local oldChar = LocalPlayer.Character
+	if not oldChar then return end
+	local oldHrp = oldChar:WaitForChild("HumanoidRootPart", 3)
+	if not oldHrp then return end
+	local oldCFrame = oldHrp.CFrame
+	
+	local function SetTeam(team)
+		local elapsed = tick() - lastTeamEventTime
+		if elapsed < COOLDOWN then
+			notify("waiting... ".. COOLDOWN - elapsed) 
+			task.wait(COOLDOWN - elapsed)
+		end
+
+		local start = tick()
+		repeat
+			TeamEvent:InvokeServer(Teams.Neutral, 1)
+			task.wait(0.2)
+		until LocalPlayer.Team == Teams.Neutral or tick() - start > 12
+
+		start = tick()
+		repeat
+			TeamEvent:InvokeServer(team, 1)
+			task.wait(0.2)
+		until LocalPlayer.Team == team or tick() - start > 12
+
+		if LocalPlayer.Team == team then
+			lastTeamEventTime = tick()
+		end
+	end
+
+	if targetTeam == Teams.Inmates or targetTeam == Teams.Guards then
+		SetTeam(targetTeam)
+		
+		local start = tick()
+		repeat task.wait() until (LocalPlayer.Character and LocalPlayer.Character ~= oldChar) or tick() - start > 4
+	else
+		if LocalPlayer.Team == Teams.Guards then
+			local newInmateChar = nil
+			local conn = LocalPlayer.CharacterAdded:Connect(function(c)
+				newInmateChar = c
+			end)
+
+			SetTeam(Teams.Inmates)
+
+			local start = tick()
+			repeat task.wait() until newInmateChar or tick() - start > 4
+			conn:Disconnect()
+
+			if LocalPlayer.Team ~= Teams.Inmates then
+				return
+			end
+		end
+
+		local currentChar = LocalPlayer.Character
+		local currentHrp = currentChar and currentChar:WaitForChild("HumanoidRootPart", 3)
+		local crimPad = workspace["Criminals Spawn"].SpawnLocation
+		
+		if currentHrp and LocalPlayer.Team == Teams.Inmates then
+			local start = tick()
+			repeat
+				currentHrp.CFrame = crimPad.CFrame * CFrame.new(0, 2, 0)
+				task.wait(0.15)
+			until LocalPlayer.Team == Teams.Criminals or tick() - start > 5
+		end
+	end
+
+	local finalChar = LocalPlayer.Character
+	if finalChar then
+		local finalHrp = finalChar:WaitForChild("HumanoidRootPart", 3)
+		if finalHrp then
+			task.wait(0.1)
+			finalHrp.CFrame = oldCFrame
+		end
+	end
 end
 
 ----------------------------------------------------------------------------------------
@@ -2580,6 +2660,33 @@ MainTab:CreateButton({
 			end
 		end
 		hrp.CFrame = oldhrp
+    end,
+})
+
+MainTab:CreateSection("Team Management")
+
+MainTab:CreateButton({
+    Name = "Switch to Inmates",
+    Callback = function()
+        ChangeTeam(Teams.Inmates)
+    end,
+})
+
+MainTab:CreateButton({
+    Name = "Switch to Guards",
+    Callback = function()
+        if #Teams.Guards:GetPlayers() > 7 then
+            Notify("The team is full, cannot join!")
+        else
+            ChangeTeam(Teams.Guards)
+        end
+    end,
+})
+
+MainTab:CreateButton({
+    Name = "Switch to Criminals",
+    Callback = function()
+        ChangeTeam(Teams.Criminals)
     end,
 })
 
