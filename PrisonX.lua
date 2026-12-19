@@ -1168,25 +1168,57 @@ function sitcar(speaker, args, targetPlayer, removeg)
 	end
 end
 
-local function reseatCharacter(speakerParts, seat)
-	local humanoid = speakerParts and speakerParts.humanoid
-	if not humanoid or not seat then return end
-
-	task.wait(0.15)
-
-	humanoid.Sit = false
-	humanoid.Jump = true
-
-	local timeout = tick() + 1
-	repeat
-		task.wait()
-	until humanoid.SeatPart == nil or tick() >= timeout
-
-	task.wait(0.05)
-	sitInSeat(speakerParts, seat)
-end
-
 function bringcar(speaker)
+	local function runBringOnce(targetSeat)
+		local speakerParts = getCharacterParts(speaker)
+		if not speakerParts or not speakerParts.humanoid or not speakerParts.rootPart then return nil end
+
+		local originalPos = speakerParts.rootPart:GetPivot()
+		local maxDistance = 10000
+		local seat = targetSeat or findNearestSeat(speakerParts.rootPart, "driver", maxDistance, nil)
+
+		if not seat then
+			local prisonItems = workspace:FindFirstChild("Prison_ITEMS")
+			local buttons = prisonItems and prisonItems:FindFirstChild("buttons")
+			local buttonChild = buttons and buttons:GetChildren()[8]
+			local spawner = buttonChild and buttonChild:FindFirstChild("Car Spawner")
+			local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+			local event = remotes and remotes:FindFirstChild("InteractWithItem")
+
+			if not spawner or not event then
+				notify("No cars available and Car Spawner could not be found.")
+				return nil
+			end
+
+			speakerParts.character:PivotTo(spawner:GetPivot() + Vector3.new(0, 3, 0))
+
+			local spawnTimeout = tick() + 2
+			repeat
+				pcall(function()
+					event:InvokeServer(spawner)
+				end)
+				seat = findNearestSeat(speakerParts.rootPart, "driver", maxDistance, nil)
+				if not seat then task.wait() end
+			until seat or tick() >= spawnTimeout
+		end
+
+		if not seat then
+			speakerParts.character:PivotTo(originalPos)
+			notify("Failed to find or spawn a vehicle.")
+			return nil
+		end
+
+		if sitInSeat(speakerParts, seat) then
+			local vehicleModel = getTopModel(seat)
+			if vehicleModel then
+				moveVehicleToCFrame(seat, vehicleModel, originalPos)
+				return seat
+			end
+		end
+
+		return nil
+	end
+
 	local speakerParts = getCharacterParts(speaker)
 	if not speakerParts or not speakerParts.humanoid or not speakerParts.rootPart then return end
 
@@ -1195,55 +1227,25 @@ function bringcar(speaker)
 		return
 	end
 
-	local originalPos = speakerParts.rootPart:GetPivot()
-	local maxDistance = 10000
-	local nearestSeat = findNearestSeat(speakerParts.rootPart, "driver", maxDistance, nil)
+	local broughtSeat = runBringOnce(nil)
+	if not broughtSeat then return end
 
-	if not nearestSeat then
-		local prisonItems = workspace:FindFirstChild("Prison_ITEMS")
-		local buttons = prisonItems and prisonItems:FindFirstChild("buttons")
-		local buttonChild = buttons and buttons:GetChildren()[8]
-		local spawner = buttonChild and buttonChild:FindFirstChild("Car Spawner")
-		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-		local event = remotes and remotes:FindFirstChild("InteractWithItem")
+	task.wait(0.15)
+	speakerParts.humanoid.Sit = false
+	speakerParts.humanoid.Jump = true
 
-		if not spawner or not event then
-			notify("No cars available and Car Spawner could not be found.")
-			return
-		end
+	local timeout = tick() + 1
+	repeat
+		task.wait()
+	until speakerParts.humanoid.SeatPart == nil or tick() >= timeout
 
-		speakerParts.character:PivotTo(spawner:GetPivot() + Vector3.new(0, 3, 0))
+	task.wait(0.25)
 
-		local spawnTimeout = tick() + 2
-		repeat
-			pcall(function()
-				event:InvokeServer(spawner)
-			end)
-			nearestSeat = findNearestSeat(speakerParts.rootPart, "driver", maxDistance, nil)
-			if not nearestSeat then task.wait() end
-		until nearestSeat or tick() >= spawnTimeout
-	end
-
-	if not nearestSeat then
-		speakerParts.character:PivotTo(originalPos)
-		notify("Failed to find or spawn a vehicle.")
-		return
-	end
-
-	if sitInSeat(speakerParts, nearestSeat) then
-		local vehicleModel = getTopModel(nearestSeat)
-		if vehicleModel then
-			moveVehicleToCFrame(nearestSeat, vehicleModel, originalPos)
-			reseatCharacter(speakerParts, nearestSeat)
-			notify("Brought vehicle to your location!")
-		else
-			notify("Seated in car, but could not move vehicle model.")
-		end
-	else
-		speakerParts.character:PivotTo(originalPos)
-		notify("Could not sit in the vehicle.")
+	if runBringOnce(broughtSeat) then
+		notify("Brought vehicle to your location!")
 	end
 end
+
 
 ----------------------------------------------------------------------------------------
 
