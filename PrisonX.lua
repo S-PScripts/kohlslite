@@ -570,13 +570,7 @@ local function GetTool(ToolName)
 end
 
 local function GetGun(GunName)
-    print("GetGun started:", GunName)
-
     local Giver, Found = FindGunSpawner(GunName)
-    print("Giver:", Giver, "Cached:", Found)
-	print("Giver:", Giver:GetFullName())
-	print("Class:", Giver.ClassName)
-	print("Parent:", Giver.Parent:GetFullName())
 	
     if not Giver then
         warn("No giver found")
@@ -584,7 +578,6 @@ local function GetGun(GunName)
     end
 
     if not Found then
-        print("Cloning giver")
         local CloneGiver = Giver:Clone()
         CloneGiver.Parent = Giver.Parent
         Giver.Parent = workspace.Folder
@@ -593,25 +586,15 @@ local function GetGun(GunName)
     end
 
     local hrp = LocalPlayer.Character:WaitForChild("HumanoidRootPart")
-    print("Starting movement loop")
-	
-	print("Giver:", Giver:GetFullName())
-	print("Class:", Giver.ClassName)
-	print("Anchored:", Giver.Anchored)
-	
-	print("Position before:", Giver.Position)
-	
-	print("Selected giver:", Giver:GetFullName())
-	print("Parent:", Giver.Parent:GetFullName())
-	
-	Giver.CFrame = hrp.CFrame * CFrame.new(math.random(-2, 2), 0, 0)
-	print("Position after:", Giver.Position)
+
+	hrp.Anchored = true
+	hrp.CFrame = Giver.CFrame
 
     repeat
         task.wait()
     until GetTool(GunName)
-
-    print("Tool found:", GunName)
+	
+	hrp.Anchored = false
 end
 
 -- Fix camera
@@ -655,11 +638,11 @@ local function SwitchToCriminalAndReturn(dih, ocf)
 
     -- wait until team actually changes
     repeat task.wait() until LocalPlayer.Team == Teams.Criminals
-    notify("Now a Criminal!")
+    --notify("Now a Criminal!")
 
     -- return to original position
     hrp.CFrame = oldCFrame
-    notify("Teleported back to original position.")
+    --notify("Teleported back to original position.")
 	fugging = false
 end
 
