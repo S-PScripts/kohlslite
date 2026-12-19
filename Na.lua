@@ -184,7 +184,7 @@ local function getScreenBounds(character, camera)
                     half.Y * y,
                     half.Z * z
                 ))
-                local point, onScreen = camera:WorldToViewportPoint(corner)
+                local point, onScreen = camera:WorldToScreenPoint(corner)
 
                 if point.Z > 0 then
                     foundInFront = true
@@ -263,7 +263,7 @@ local function updatePlayer(player, drawings, camera)
     end
 
     local color = getPlayerColor(player)
-    local headPosition, headOnScreen = camera:WorldToViewportPoint(head.Position)
+    local headPosition, headOnScreen = camera:WorldToScreenPoint(head.Position)
     local minX, minY, maxX, maxY = getScreenBounds(character, camera)
     local inFront = headPosition.Z > 0
 
@@ -331,8 +331,8 @@ local function updatePlayer(player, drawings, camera)
     end
 
     if CONFIG.ShowHeadDot and inFront and headOnScreen then
-        local top = camera:WorldToViewportPoint(head.Position + Vector3.new(0, head.Size.Y / 2, 0))
-        local bottom = camera:WorldToViewportPoint(head.Position - Vector3.new(0, head.Size.Y / 2, 0))
+        local top = camera:WorldToScreenPoint(head.Position + Vector3.new(0, head.Size.Y / 2, 0))
+        local bottom = camera:WorldToScreenPoint(head.Position - Vector3.new(0, head.Size.Y / 2, 0))
         drawings.HeadDot.Position = Vector2.new(headPosition.X, headPosition.Y)
         drawings.HeadDot.Radius = math.max(2, math.abs(top.Y - bottom.Y) / 2)
         drawings.HeadDot.Color = color
