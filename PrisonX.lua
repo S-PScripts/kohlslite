@@ -591,8 +591,8 @@ local function GetGun(GunName)
 	character:PivotTo(Giver.CFrame * CFrame.new(0, 2, 0))
 
     repeat
-		-- character:PivotTo(Giver.CFrame * CFrame.new(math.random(-2, 2), 2, 0))
-        task.wait(0.1)
+        task.wait()
+		character:PivotTo(Giver.CFrame * CFrame.new(0, 2, 0))
     until GetTool(GunName)
 	
 	--hrp.Anchored = false
