@@ -588,7 +588,7 @@ local function GetGun(GunName)
     local character = LocalPlayer.Character
 
 	--hrp.Anchored = true
-		character:PivotTo(Giver.CFrame * CFrame.new(math.random(-2, 2), 2, 0))
+	character:PivotTo(Giver.CFrame * CFrame.new(0, 2, 0))
 
     repeat
 		-- character:PivotTo(Giver.CFrame * CFrame.new(math.random(-2, 2), 2, 0))
