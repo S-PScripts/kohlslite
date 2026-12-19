@@ -570,21 +570,34 @@ local function GetTool(ToolName)
 end
 
 local function GetGun(GunName)
+    print("GetGun started:", GunName)
+
     local Giver, Found = FindGunSpawner(GunName)
-	if not Giver then return end
+    print("Giver:", Giver, "Cached:", Found)
+
+    if not Giver then
+        warn("No giver found")
+        return
+    end
+
     if not Found then
+        print("Cloning giver")
         local CloneGiver = Giver:Clone()
         CloneGiver.Parent = Giver.Parent
         Giver.Parent = workspace.Folder
         Giver.CanCollide = false
         Giver.Transparency = 1
     end
-	local hrp = LocalPlayer.Character:WaitForChild("HumanoidRootPart")
-	-- hrp.CFrame = Giver.CFrame * CFrame.new(math.random(-2, 2),0,0)
+
+    local hrp = LocalPlayer.Character:WaitForChild("HumanoidRootPart")
+    print("Starting movement loop")
+
 	Giver.CFrame = hrp.CFrame * CFrame.new(math.random(-2, 2), 0, 0)
-    repeat task.wait()
-       
+    repeat
+        task.wait()
     until GetTool(GunName)
+
+    print("Tool found:", GunName)
 end
 
 -- Fix camera
