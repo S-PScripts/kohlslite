@@ -574,7 +574,10 @@ local function GetGun(GunName)
 
     local Giver, Found = FindGunSpawner(GunName)
     print("Giver:", Giver, "Cached:", Found)
-
+	print("Giver:", Giver:GetFullName())
+	print("Class:", Giver.ClassName)
+	print("Parent:", Giver.Parent:GetFullName())
+	
     if not Giver then
         warn("No giver found")
         return
@@ -591,12 +594,16 @@ local function GetGun(GunName)
 
     local hrp = LocalPlayer.Character:WaitForChild("HumanoidRootPart")
     print("Starting movement loop")
-print("Giver:", Giver:GetFullName())
-print("Class:", Giver.ClassName)
-print("Anchored:", Giver.Anchored)
-print("Position before:", Giver.Position)
+	
+	print("Giver:", Giver:GetFullName())
+	print("Class:", Giver.ClassName)
+	print("Anchored:", Giver.Anchored)
+	
+	print("Position before:", Giver.Position)
+	
 	print("Selected giver:", Giver:GetFullName())
-print("Parent:", Giver.Parent:GetFullName())
+	print("Parent:", Giver.Parent:GetFullName())
+	
 	Giver.CFrame = hrp.CFrame * CFrame.new(math.random(-2, 2), 0, 0)
 	print("Position after:", Giver.Position)
 
