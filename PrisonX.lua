@@ -591,7 +591,7 @@ local function GetGun(GunName)
 
     repeat
 		hrp.CFrame = Giver.CFrame * CFrame.new(math.random(-2, 2), 2, 0)
-        task.wait()
+        task.wait(0.2)
     until GetTool(GunName)
 	
 	hrp.Anchored = false
