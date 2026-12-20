@@ -1312,26 +1312,53 @@ end
 function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 	resetVelocity(seatPart)
 
+	local ignoredObjects = {}
 	local rwd = vehicleModel:FindFirstChild("RWD", true)
-	local originalParent = rwd and rwd.Parent
+	local wheelsFolder = vehicleModel:FindFirstChild("Wheels", true)
 
-	if rwd then
-		for _, desc in vehicleModel:GetDescendants() do
-			if desc:IsA("WeldConstraint") then
-				if desc.Part0 == rwd or desc.Part1 == rwd or (desc.Part0 and desc.Part0:IsDescendantOf(rwd)) or (desc.Part1 and desc.Part1:IsDescendantOf(rwd)) then
-					desc.Enabled = false
-				end
+	if rwd then table.insert(ignoredObjects, rwd) end
+	if wheelsFolder then table.insert(ignoredObjects, wheelsFolder) end
+
+	local function isIgnored(part)
+		if not part then return false end
+		for _, obj in ignoredObjects do
+			if part == obj or part:IsDescendantOf(obj) then
+				return true
 			end
 		end
-		rwd.Parent = workspace
+		return false
+	end
+
+	for _, desc in vehicleModel:GetDescendants() do
+		if desc:IsA("WeldConstraint") then
+			if isIgnored(desc.Part0) ~= isIgnored(desc.Part1) then
+				desc.Enabled = false
+			end
+		elseif desc:IsA("Weld") or desc:IsA("Motor6D") then
+			if isIgnored(desc.Part0) ~= isIgnored(desc.Part1) then
+				desc.Part0 = nil
+			end
+		elseif desc:IsA("Constraint") then
+			local p0 = desc.Attachment0 and desc.Attachment0.Parent
+			local p1 = desc.Attachment1 and desc.Attachment1.Parent
+			if isIgnored(p0) ~= isIgnored(p1) then
+				desc.Enabled = false
+			end
+		end
+	end
+
+	local originalParents = {}
+	for _, obj in ignoredObjects do
+		originalParents[obj] = obj.Parent
+		obj.Parent = workspace
 	end
 
 	local targetCFrame = destinationCFrame + Vector3.new(0, 3, 0)
 	local offsetFromSeat = seatPart.CFrame:ToObjectSpace(vehicleModel:GetPivot())
 	vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
 
-	if rwd then
-		rwd.Parent = originalParent
+	for _, obj in ignoredObjects do
+		obj.Parent = originalParents[obj]
 	end
 end
 
