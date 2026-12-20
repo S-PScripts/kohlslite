@@ -1513,11 +1513,13 @@ function sitcar(speaker, args, targetPlayer, removeg)
 			mode = "passenger"
 		elseif lower == "tp" or lower == "targetpassenger" then
 			targetPassenger = true
+		elseif lower == "tpb" or lower == "targetpassengerb" then
+			targetPassenger = "bring"
 		end
 	end
 	
 	if targetPassenger then
-		return sitTargetAsPassenger(speakerParts, targetPlayer)
+		return sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
 	end
 	
 	local targetVehicle = nil
@@ -1673,8 +1675,7 @@ function bringcar(speaker, forceSpawn)
 	end
 end
 
-function sitTargetAsPassenger(speakerParts, targetPlayer)
-
+function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
     local character = speakerParts.character
     local humanoid = speakerParts.humanoid
     local rootPart = speakerParts.rootPart
@@ -1743,6 +1744,11 @@ function sitTargetAsPassenger(speakerParts, targetPlayer)
         task.wait()
 
         if isSeated() then
+			if targetPassenger == "bring" then 
+				vehicleModel:PivotTo(originalPivot)
+			end
+			driverSeat.AssemblyLinearVelocity = Vector3.zero
+    		driverSeat.AssemblyAngularVelocity = Vector3.zero
             notify(targetPlayer.Name .. " is seated as a passenger!")
             return true
         end
@@ -3340,6 +3346,13 @@ TeleportTab2:CreateButton({
     Name = "Vehicle Sit Player",
     Callback = function()
         sitcar(LocalPlayer, {"tp"}, tcplayer)
+    end,
+})
+
+TeleportTab2:CreateButton({
+    Name = "Bring Player",
+    Callback = function()
+        sitcar(LocalPlayer, {"tpb"}, tcplayer)
     end,
 })
 
