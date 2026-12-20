@@ -1673,142 +1673,113 @@ function bringcar(speaker, forceSpawn)
 	end
 end
 
-function sitTargetAsPassenger(speakerParts, target)
-	if currentConnection then
-		currentConnection:Disconnect()
-		currentConnection = nil
-		notify("Cancelled/Reset active tracking.")
+function sitTargetAsPassenger(speakerParts, targetPlayer)
+	local function getSeatOffset(seat)
+   		return seat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
+	end
+    local character = speakerParts.character
+    local humanoid = speakerParts.humanoid
+    local rootPart = speakerParts.rootPart
+
+    if not character or not humanoid or not rootPart then return false end
+
+    local driverSeat = humanoid.SeatPart
+    if not driverSeat or not driverSeat:IsA("VehicleSeat") then
+        notify("You need to be driving a vehicle.")
+        return false
+    end
+
+    local vehicleModel = driverSeat:FindFirstAncestorWhichIsA("Model")
+    while vehicleModel and vehicleModel.Parent
+        and vehicleModel.Parent ~= workspace
+        and vehicleModel.Parent:IsA("Model") do
+        vehicleModel = vehicleModel.Parent
+    end
+
+    if not vehicleModel then
+        notify("Could not find a valid vehicle.")
+        return false
+    end
+
+    local targetChar = targetPlayer and targetPlayer.Character
+    local targetHumanoid = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
+    local targetRoot = targetChar and getRoot(targetChar)
+
+    if not targetHumanoid or not targetRoot or targetHumanoid.Health <= 0 then
+        return false
+    end
+
+    if targetHumanoid.SeatPart then
+        notify(targetPlayer.Name .. " is already seated.")
+        return false
+    end
+
+    local function findPassengerSeat()
+        for _, desc in ipairs(vehicleModel:GetDescendants()) do
+            if desc:IsA("Seat") and not desc:IsA("VehicleSeat")
+                and not desc.Occupant and not desc.Disabled then
+                return desc
+            end
+        end
+    end
+
+    local targetSeat = findPassengerSeat()
+    if not targetSeat then
+        notify("No empty passenger seats found.")
+        return false
+    end
+
+    local originalPivot = vehicleModel:GetPivot()
+    local seatOffset = getSeatOffset(targetSeat)
+
+    local function isSeated()
+        local occupiedSeat = targetHumanoid.SeatPart
+        return occupiedSeat ~= nil
+            and occupiedSeat:IsDescendantOf(vehicleModel)
+            and occupiedSeat ~= driverSeat
+    end
+
+    while true do
+        task.wait()
+
+        if isSeated() then
+            notify(targetPlayer.Name .. " is seated as a passenger!")
+            return true
+        end
+
+        if not vehicleModel.Parent
+            or not targetRoot.Parent
+            or not targetHumanoid.Parent
+            or targetHumanoid.Health <= 0
+            or humanoid.SeatPart ~= driverSeat then
+            break
+        end
+
+        if targetSeat.Occupant then
+            targetSeat = findPassengerSeat()
+            if not targetSeat then break end
+
+            seatOffset = getSeatOffset(targetSeat)
+        end
+
+        local velocity = targetRoot.AssemblyLinearVelocity
+        local predictedPos = targetRoot.Position
+            + Vector3.new(velocity.X * 0.1, -0.3, velocity.Z * 0.1)
+
+        vehicleModel:PivotTo(CFrame.new(predictedPos) * seatOffset)
+
+        driverSeat.AssemblyLinearVelocity = Vector3.zero
+        driverSeat.AssemblyAngularVelocity = Vector3.zero
 	end
 
-	if not target then
-		notify("NO TARGET SPECIFIED")
-		return
-	end
+    if vehicleModel.Parent then
+        vehicleModel:PivotTo(originalPivot)
+        driverSeat.AssemblyLinearVelocity = Vector3.zero
+        driverSeat.AssemblyAngularVelocity = Vector3.zero
+    end
 
-	local localChar = speakerParts.character
-	local localHumanoid = speakerParts.humanoid
-	local localRoot = speakerParts.rootPart
-
-	local driverSeat = localHumanoid and localHumanoid.SeatPart
-
-	if not driverSeat or not driverSeat:IsA("VehicleSeat")
-		or driverSeat.Occupant ~= localHumanoid or not localRoot then
-		notify("YOU MUST BE DRIVING A CAR FIRST!")
-		return
-	end
-
-	local car = getTopModel(driverSeat)
-	if not car then
-		notify("CAR NOT FOUND")
-		return
-	end
-
-	local targetChar = target.Character
-	local targetHum = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
-	local targetRoot = targetHum and targetHum.RootPart
-
-	if not targetRoot or targetHum.Health <= 0 then
-		notify("TARGET CHARACTER NOT FOUND")
-		return
-	end
-
-	if targetHum.SeatPart then
-		notify(target.Name .. " is already seated.")
-		return
-	end
-
-	local seat = findNearestSeat(targetRoot, "passenger", math.huge, car)
-
-	if not seat then
-		notify("NO EMPTY PASSENGER SEATS AVAILABLE")
-		return
-	end
-
-	local offsetFromSeat = seat.CFrame:ToObjectSpace(car:GetPivot())
-
-	local originalCollisions = {}
-	local connection
-	local finished = false
-
-	local function finish(message)
-		if finished then return end
-		finished = true
-
-		if connection then
-			connection:Disconnect()
-		end
-
-		if currentConnection == connection then
-			currentConnection = nil
-		end
-
-		for part, originalState in pairs(originalCollisions) do
-			if part.Parent then
-				part.CanCollide = originalState
-			end
-		end
-
-		if message then
-			notify(message)
-		end
-	end
-
-	notify("Tracking: " .. target.Name)
-
-	connection = RunService.Heartbeat:Connect(function(dt)
-		local currentTargetChar = target.Character
-		local currentTargetHum = currentTargetChar
-			and currentTargetChar:FindFirstChildOfClass("Humanoid")
-		local currentTargetRoot = currentTargetHum
-			and currentTargetHum.RootPart
-
-		if not currentTargetChar or not currentTargetHum or not currentTargetRoot
-			or not seat.Parent or not car.Parent
-			or not localChar or not localRoot
-			or currentTargetHum.Health <= 0
-			or localHumanoid.Health <= 0
-			or localHumanoid.SeatPart ~= driverSeat
-			or driverSeat.Occupant ~= localHumanoid then
-			finish("Ended.")
-			return
-		end
-
-		if seat.Occupant == currentTargetHum then
-			finish(target.Name .. " is now seated as a passenger!")
-			return
-		end
-
-		if seat.Occupant then
-			finish("Passenger seat is no longer available.")
-			return
-		end
-
-		if currentTargetHum.SeatPart then
-			finish(target.Name .. " sat in another seat.")
-			return
-		end
-
-		for _, part in ipairs(localChar:GetDescendants()) do
-			if part:IsA("BasePart") then
-				if originalCollisions[part] == nil then
-					originalCollisions[part] = part.CanCollide
-				end
-				part.CanCollide = false
-			end
-		end
-
-		local predictedPosition = currentTargetRoot.Position
-		local predictedCFrame = CFrame.new(predictedPosition)
-			* (currentTargetRoot.CFrame - currentTargetRoot.Position)
-
-		car:PivotTo(predictedCFrame * offsetFromSeat)
-
-		local actualDistance = (seat.Position - currentTargetRoot.Position).Magnitude
-		local touchThreshold = (seat.Size.Y / 2)
-			+ (currentTargetRoot.Size.Y / 2) + 0.5
-	end)
-
-	currentConnection = connection
+    notify("Could not seat " .. targetPlayer.Name .. " in time.")
+    return false
 end
 
 local vtpwalking = nil
