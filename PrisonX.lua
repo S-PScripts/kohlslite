@@ -1099,7 +1099,7 @@ function ChangeTeam(targetTeam)
 end
 
 ----------------------------------------------------------------------------------------
---- attempt to serverban player
+-- kill plr
 local currentConnection = nil
 
 local function findPartialPlayer(name)
@@ -1128,7 +1128,7 @@ local function getVehicleModel(seat)
 	return seat:FindFirstAncestorWhichIsA("Model")
 end
 
-local function serverban(targetInput)
+local function kill(targetInput)
 	if currentConnection then
 		currentConnection:Disconnect()
 		currentConnection = nil
@@ -1294,42 +1294,6 @@ RunService.Heartbeat:Connect(function()
 end)
 
 ----------------------------------------------------------------------------------------
-TeleportService = game:GetService("TeleportService")
-PlaceId, JobId = game.PlaceId, game.JobId
-
--- rejoin server
-function rj()
-	if #Players:GetPlayers() <= 1 then
-		LocalPlayer:Kick("\nRejoining...")
-		wait()
-		TeleportService:Teleport(PlaceId, Players.LocalPlayer)
-	else
-		TeleportService:TeleportToPlaceInstance(PlaceId, JobId, Players.LocalPlayer)
-	end
-end
-
--- serverhop (iy)
-function shop()
-	local servers = {}
-    local req = game:HttpGet("https://games.roblox.com/v1/games/" .. PlaceId .. "/servers/Public?sortOrder=Desc&limit=100&excludeFullGames=true")
-    local body = HttpService:JSONDecode(req)
-
-    if body and body.data then
-        for i, v in next, body.data do
-            if type(v) == "table" and tonumber(v.playing) and tonumber(v.maxPlayers) and v.playing < v.maxPlayers and v.id ~= JobId then
-                table.insert(servers, 1, v.id)
-            end
-        end
-    end
-
-    if #servers > 0 then
-        TeleportService:TeleportToPlaceInstance(PlaceId, servers[math.random(1, #servers)], Players.LocalPlayer)
-    else
-        notify("No servers could be found.")
-    end
-end
-
-----------------------------------------------------------------------------------------
 
 function tpto(args)
     LocalPlayer.Character:FindFirstChild("HumanoidRootPart").CFrame = args
@@ -1343,6 +1307,8 @@ function tptop(player)
         warn(player.Name.." has no character or HumanoidRootPart")
     end
 end
+
+----------------------------------------------------------------------------------------
 
 function getRoot(char)
 	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
@@ -1536,16 +1502,24 @@ function sitcar(speaker, args, targetPlayer, removeg)
 
 	local mode = "any"
 	local maxDistance = 10000
+	local targetPassenger = false
 
 	for _, arg in ipairs(args or {}) do
 		local lower = string.lower(arg)
+
 		if lower == "driver" or lower == "d" then
 			mode = "driver"
 		elseif lower == "passenger" or lower == "p" then
 			mode = "passenger"
+		elseif lower == "tp" or lower == "targetpassenger" then
+			targetPassenger = true
 		end
 	end
-
+	
+	if targetPassenger then
+		return sitTargetAsPassenger(speakerParts, targetPlayer)
+	end
+	
 	local targetVehicle = nil
 	if targetPlayer then
 		local targetParts = getCharacterParts(targetPlayer)
@@ -1699,6 +1673,144 @@ function bringcar(speaker, forceSpawn)
 	end
 end
 
+function sitTargetAsPassenger(speakerParts, target)
+	if currentConnection then
+		currentConnection:Disconnect()
+		currentConnection = nil
+		notify("Cancelled/Reset active tracking.")
+	end
+
+	if not target then
+		notify("NO TARGET SPECIFIED")
+		return
+	end
+
+	local localChar = speakerParts.character
+	local localHumanoid = speakerParts.humanoid
+	local localRoot = speakerParts.rootPart
+
+	local driverSeat = localHumanoid and localHumanoid.SeatPart
+
+	if not driverSeat or not driverSeat:IsA("VehicleSeat")
+		or driverSeat.Occupant ~= localHumanoid or not localRoot then
+		notify("YOU MUST BE DRIVING A CAR FIRST!")
+		return
+	end
+
+	local car = getTopModel(driverSeat)
+	if not car then
+		notify("CAR NOT FOUND")
+		return
+	end
+
+	local targetChar = target.Character
+	local targetHum = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
+	local targetRoot = targetHum and targetHum.RootPart
+
+	if not targetRoot or targetHum.Health <= 0 then
+		notify("TARGET CHARACTER NOT FOUND")
+		return
+	end
+
+	if targetHum.SeatPart then
+		notify(target.Name .. " is already seated.")
+		return
+	end
+
+	local seat = findNearestSeat(targetRoot, "passenger", math.huge, car)
+
+	if not seat then
+		notify("NO EMPTY PASSENGER SEATS AVAILABLE")
+		return
+	end
+
+	local offsetFromSeat = seat.CFrame:ToObjectSpace(car:GetPivot())
+
+	local originalCollisions = {}
+	local connection
+	local finished = false
+
+	local function finish(message)
+		if finished then return end
+		finished = true
+
+		if connection then
+			connection:Disconnect()
+		end
+
+		if currentConnection == connection then
+			currentConnection = nil
+		end
+
+		for part, originalState in pairs(originalCollisions) do
+			if part.Parent then
+				part.CanCollide = originalState
+			end
+		end
+
+		if message then
+			notify(message)
+		end
+	end
+
+	notify("Tracking: " .. target.Name)
+
+	connection = RunService.Heartbeat:Connect(function(dt)
+		local currentTargetChar = target.Character
+		local currentTargetHum = currentTargetChar
+			and currentTargetChar:FindFirstChildOfClass("Humanoid")
+		local currentTargetRoot = currentTargetHum
+			and currentTargetHum.RootPart
+
+		if not currentTargetChar or not currentTargetHum or not currentTargetRoot
+			or not seat.Parent or not car.Parent
+			or not localChar or not localRoot
+			or currentTargetHum.Health <= 0
+			or localHumanoid.Health <= 0
+			or localHumanoid.SeatPart ~= driverSeat
+			or driverSeat.Occupant ~= localHumanoid then
+			finish("Ended.")
+			return
+		end
+
+		if seat.Occupant == currentTargetHum then
+			finish(target.Name .. " is now seated as a passenger!")
+			return
+		end
+
+		if seat.Occupant then
+			finish("Passenger seat is no longer available.")
+			return
+		end
+
+		if currentTargetHum.SeatPart then
+			finish(target.Name .. " sat in another seat.")
+			return
+		end
+
+		for _, part in ipairs(localChar:GetDescendants()) do
+			if part:IsA("BasePart") then
+				if originalCollisions[part] == nil then
+					originalCollisions[part] = part.CanCollide
+				end
+				part.CanCollide = false
+			end
+		end
+
+		local predictedPosition = currentTargetRoot.Position
+		local predictedCFrame = CFrame.new(predictedPosition)
+			* (currentTargetRoot.CFrame - currentTargetRoot.Position)
+
+		car:PivotTo(predictedCFrame * offsetFromSeat)
+
+		local actualDistance = (seat.Position - currentTargetRoot.Position).Magnitude
+		local touchThreshold = (seat.Size.Y / 2)
+			+ (currentTargetRoot.Size.Y / 2) + 0.5
+	end)
+
+	currentConnection = connection
+end
+
 local vtpwalking = nil
 local vtpwalkSpeed = 5
 
@@ -1766,6 +1878,42 @@ function stopVtpwalk()
 		vtpwalking:Disconnect()
 		vtpwalking = nil
 	end
+end
+
+----------------------------------------------------------------------------------------
+TeleportService = game:GetService("TeleportService")
+PlaceId, JobId = game.PlaceId, game.JobId
+
+-- rejoin server
+function rj()
+	if #Players:GetPlayers() <= 1 then
+		LocalPlayer:Kick("\nRejoining...")
+		wait()
+		TeleportService:Teleport(PlaceId, Players.LocalPlayer)
+	else
+		TeleportService:TeleportToPlaceInstance(PlaceId, JobId, Players.LocalPlayer)
+	end
+end
+
+-- serverhop (iy)
+function shop()
+	local servers = {}
+    local req = game:HttpGet("https://games.roblox.com/v1/games/" .. PlaceId .. "/servers/Public?sortOrder=Desc&limit=100&excludeFullGames=true")
+    local body = HttpService:JSONDecode(req)
+
+    if body and body.data then
+        for i, v in next, body.data do
+            if type(v) == "table" and tonumber(v.playing) and tonumber(v.maxPlayers) and v.playing < v.maxPlayers and v.id ~= JobId then
+                table.insert(servers, 1, v.id)
+            end
+        end
+    end
+
+    if #servers > 0 then
+        TeleportService:TeleportToPlaceInstance(PlaceId, servers[math.random(1, #servers)], Players.LocalPlayer)
+    else
+        notify("No servers could be found.")
+    end
 end
 
 ----------------------------------------------------------------------------------------
@@ -3218,6 +3366,13 @@ TeleportTab2:CreateButton({
 })
 
 TeleportTab2:CreateButton({
+    Name = "Vehicle Sit Player",
+    Callback = function()
+        sitcar(LocalPlayer, {"tp"}, tcplayer)
+    end,
+})
+
+TeleportTab2:CreateButton({
     Name = "Vehicle Kick Player",
     Callback = function()
         sitcar(LocalPlayer, {"passenger"}, tcplayer, true)
@@ -3274,7 +3429,7 @@ TeleportTab2:CreateButton({
     Name = "[X] Fling",
     Callback = function()
         print(tcplayer)
-		serverban(tcplayer)
+		kill(tcplayer)
     end,
 })
 
