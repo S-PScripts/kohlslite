@@ -1337,55 +1337,27 @@ end
 
 function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
     resetVelocity(seatPart)
-	inspectVehicle(seatPart, vehicleModel)
-	
+
     local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
     local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
 
     local body = vehicleModel:FindFirstChild("Body")
     if not body then return end
-	for _, obj in body:GetDescendants() do
-    	if obj:IsA("BasePart") then
-        	print(obj.Name, obj.Position)
-    	end
-	end
-	local min = Vector3.new(math.huge, math.huge, math.huge)
-local max = Vector3.new(-math.huge, -math.huge, -math.huge)
 
-for _, part in body:GetDescendants() do
-    if part:IsA("BasePart") then
-        min = Vector3.new(
-            math.min(min.X, part.Position.X),
-            math.min(min.Y, part.Position.Y),
-            math.min(min.Z, part.Position.Z)
-        )
+    local bodySeat = body:FindFirstChild("VehicleSeat")
+    if not bodySeat or not bodySeat:IsA("VehicleSeat") then return end
 
-        max = Vector3.new(
-            math.max(max.X, part.Position.X),
-            math.max(max.Y, part.Position.Y),
-            math.max(max.Z, part.Position.Z)
-        )
-    end
-end
-
-print("Body bounds centre:", (min + max) / 2)
-print("Body pivot:", body:GetPivot().Position)
-print("Bounds size:", max - min)
-	
-    local newSeatCFrame = delta * seatPart.CFrame
-    local newBodyPivot = delta * body:GetPivot()
-
-    print("Destination:", destinationCFrame.Position)
-    print("Seat before:", seatPart.Position)
-    print("Seat after:", newSeatCFrame.Position)
-    print("Body before:", body:GetPivot().Position)
-    print("Body after:", newBodyPivot.Position)
-    print("Distance:", (newSeatCFrame.Position - seatPart.Position).Magnitude)
+    local bodySeatCFrame = bodySeat.CFrame
+    local bodyParts = {}
 
     for _, part in body:GetDescendants() do
         if part:IsA("BasePart") then
-            part.CFrame = delta * part.CFrame
+            table.insert(bodyParts, part)
         end
+    end
+
+    for _, part in bodyParts do
+        part.CFrame = delta * part.CFrame
     end
 end
 
