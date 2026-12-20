@@ -1338,26 +1338,19 @@ end
 function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
     resetVelocity(seatPart)
 
-    local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
-    local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
-
     local body = vehicleModel:FindFirstChild("Body")
     if not body then return end
 
     local bodySeat = body:FindFirstChild("VehicleSeat")
     if not bodySeat or not bodySeat:IsA("VehicleSeat") then return end
 
-    local bodySeatCFrame = bodySeat.CFrame
-    local bodyParts = {}
+    local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
+    local delta = targetSeatCFrame * bodySeat.CFrame:Inverse()
 
     for _, part in body:GetDescendants() do
         if part:IsA("BasePart") then
-            table.insert(bodyParts, part)
+            part.CFrame = delta * part.CFrame
         end
-    end
-
-    for _, part in bodyParts do
-        part.CFrame = delta * part.CFrame
     end
 end
 
