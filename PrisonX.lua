@@ -45,10 +45,9 @@ Auto Sprint / Speed Changer
 
 Auto Keycard (-akeycard/-unakeycard)
 
-Fling Any Player
+Kill Any Player
 Kick Any Player
 Vehicle Sit
-
 
 Credits to github.com/tomatotxt for the initial code
 Credits to github.com/NewMatheusDC for a bit of the GUI
@@ -1099,132 +1098,6 @@ function ChangeTeam(targetTeam)
 end
 
 ----------------------------------------------------------------------------------------
--- kill plr
-local currentConnection = nil
-
-local function findPartialPlayer(name)
-    for _, p in pairs(Players:GetPlayers()) do
-        if p.Name:lower():sub(1, #name) == name:lower() or p.DisplayName:lower():sub(1, #name) == name:lower() then
-            return p
-        end
-    end
-    return nil
-end
-
-local function getVehicleModel(seat)
-	local obj = seat
-	local carContainer = workspace:FindFirstChild("CarContainer")
-
-	while obj and obj.Parent and obj.Parent ~= workspace do
-		if carContainer and obj.Parent == carContainer then
-			return obj
-		end
-		if obj:IsA("Model") and not obj.Parent:IsA("Model") then
-			return obj
-		end
-		obj = obj.Parent
-	end
-
-	return seat:FindFirstAncestorWhichIsA("Model")
-end
-
-local function kill(targetInput)
-	if currentConnection then
-		currentConnection:Disconnect()
-		currentConnection = nil
-		notify("Cancelled/Reset active tracking.")
-	end
-
-	local target = targetInput
-	if not target then
-		notify("NO TARGET SPECIFIED")
-		return
-	end
-
-	local localPlayer = Players.LocalPlayer
-	local localChar = localPlayer and localPlayer.Character
-	local localHumanoid = localChar and localChar:FindFirstChildOfClass("Humanoid")
-	local localRoot = localChar and localChar:FindFirstChild("HumanoidRootPart")
-
-	local seat = localHumanoid and localHumanoid.SeatPart
-	if not seat or not localRoot then
-		notify("SIT IN A CAR FIRST!")
-		return
-	end
-
-	local car = getVehicleModel(seat)
-	if not car then
-		notify("CAR LAYER DETECT FAILED")
-		return
-	end
-
-	local wheelsFolder = car:FindFirstChild("Wheels")
-	local wheel = wheelsFolder and wheelsFolder:GetChildren()[4]
-
-	local targetChar = target.Character
-	local targetHum = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
-	local targetRoot = targetHum and targetHum.RootPart
-	if not targetRoot or not wheel then
-		notify("TARGET OR WHEEL NOT FOUND")
-		return
-	end
-
-	seat.AssemblyLinearVelocity = Vector3.zero
-	seat.AssemblyAngularVelocity = Vector3.zero
-
-	local initialTargetCFrame = CFrame.new(targetRoot:GetPivot().Position + Vector3.new(0, 3, 0))
-	local offsetFromSeat = seat.CFrame:ToObjectSpace(car:GetPivot())
-	car:PivotTo(initialTargetCFrame * offsetFromSeat)
-
-	local predictionScale = 0.22
-	notify("Tracking: " .. target.Name)
-
-	currentConnection = RunService.Heartbeat:Connect(function(dt)
-		local currentTargetChar = target.Character
-		local currentTargetHum = currentTargetChar and currentTargetChar:FindFirstChildOfClass("Humanoid")
-		local currentTargetRoot = currentTargetHum and currentTargetHum.RootPart
-
-		if not currentTargetChar or not currentTargetRoot or not wheel or not car or not localChar or not localRoot
-			or (currentTargetHum and currentTargetHum.Health <= 0)
-			or (localHumanoid and localHumanoid.Health <= 0)
-		then
-			if currentConnection then
-				currentConnection:Disconnect()
-				currentConnection = nil
-			end
-			notify("Ended.")
-			return
-		end
-
-		for _, part in ipairs(localChar:GetDescendants()) do
-			if part:IsA("BasePart") then
-				part.CanCollide = false
-			end
-		end
-
-		local targetVelocity = currentTargetRoot.AssemblyLinearVelocity
-		local predictedPosition = currentTargetRoot.Position -- + (targetVelocity * predictionScale)
-		local predictedCFrame = CFrame.new(predictedPosition) * (currentTargetRoot.CFrame - currentTargetRoot.Position)
-
-		local alpha = math.clamp(dt * 25, 0, 1)
-		--local smoothedCFrame = wheel.CFrame:Lerp(predictedCFrame, alpha)
-
-		local actualDistance = (seat.Position - currentTargetRoot.Position).Magnitude
-		local touchThreshold = (seat.Size.Y / 2) + (currentTargetRoot.Size.Y / 2) + 0.5
-
-		if actualDistance <= touchThreshold then
-			seat.AssemblyAngularVelocity = Vector3.new(150000, 150000, 150000)
-			seat.AssemblyLinearVelocity = Vector3.new(150000, 150000, 150000)
-		else
-			seat.AssemblyAngularVelocity = Vector3.new(8000, 8000, 8000)
-			seat.AssemblyLinearVelocity = Vector3.zero
-		end
-
-		localRoot.CFrame = predictedCFrame * CFrame.new(0, -1.5, 0)
-		localRoot.AssemblyLinearVelocity = Vector3.zero
-		seat.CFrame = predictedCFrame
-	end)
-end
 
 -- speed changer
 local tms = 100
@@ -1515,6 +1388,8 @@ function sitcar(speaker, args, targetPlayer, removeg)
 			targetPassenger = true
 		elseif lower == "tpb" or lower == "targetpassengerb" then
 			targetPassenger = "bring"
+		elseif lower == "tpk" or lower == "targetpassengerk" then
+			targetPassenger = "kill"
 		end
 	end
 	
@@ -1746,6 +1621,10 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
         if isSeated() then
 			if targetPassenger == "bring" then 
 				vehicleModel:PivotTo(originalPivot)
+			elseif targetPassenger == "kill" then
+				vehicleModel:PivotTo(CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0))
+				humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+				character:PivotTo(originalPivot)
 			end
 			driverSeat.AssemblyLinearVelocity = Vector3.zero
     		driverSeat.AssemblyAngularVelocity = Vector3.zero
@@ -3357,6 +3236,13 @@ TeleportTab2:CreateButton({
 })
 
 TeleportTab2:CreateButton({
+    Name = "Kill Player",
+    Callback = function()
+        sitcar(LocalPlayer, {"tpk"}, tcplayer)
+    end,
+})
+
+TeleportTab2:CreateButton({
     Name = "Vehicle Kick Player",
     Callback = function()
         sitcar(LocalPlayer, {"passenger"}, tcplayer, true)
@@ -3407,24 +3293,6 @@ TeleportTab2:CreateToggle({
     Callback = function(Value)
 		speedSwitch(tms, Value)
     end,
-})
-
-TeleportTab2:CreateButton({
-    Name = "[X] Fling",
-    Callback = function()
-        print(tcplayer)
-		kill(tcplayer)
-    end,
-})
-
-TeleportTab2:CreateButton({
-    Name = "[X] Cancel Fling",
-    Callback = function()
-    	if currentConnection then
-        	currentConnection:Disconnect()
-        	currentConnection = nil
-			end
-	end,
 })
 
 -- Automation Tab --
