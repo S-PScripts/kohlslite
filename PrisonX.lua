@@ -179,9 +179,9 @@ local OtherTab = Window:CreateTab("Other", nil)
 -- Variables
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
-local Character
-local Humanoid
-local HumanoidRootPart
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
 
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
