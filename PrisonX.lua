@@ -737,11 +737,11 @@ function kill_aura_wl(lcplayer, lcplayerN)
         if index then
             table.remove(ka_wl, index)
             print(playerName .. " unwhitelisted from kill aura.")
-			Notify(playerName .. " unwhitelisted from kill aura.")
+			notify(playerName .. " unwhitelisted from kill aura.")
         else
             table.insert(ka_wl, playerName)
             print(playerName .. " whitelisted from kill aura.")
-			Notify(playerName .. " whitelisted from kill aura.")
+			notify(playerName .. " whitelisted from kill aura.")
         end
 end
 
