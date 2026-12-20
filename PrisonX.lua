@@ -3915,4 +3915,3 @@ end)
 
 print("PrisonX executed! | Version: ".. version .." | Created by TS2021.")
 notify("PrisonX executed! | Version: ".. version); -- die()
-notify("This project is discontinued.", 10)
