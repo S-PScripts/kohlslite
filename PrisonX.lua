@@ -1390,6 +1390,8 @@ function sitcar(speaker, args, targetPlayer, removeg)
 			targetPassenger = "bring"
 		elseif lower == "tpk" or lower == "targetpassengerk" then
 			targetPassenger = "kill"
+		elseif lower == "tpt" or lower == "targetpassengert" then
+			targetPassenger = "trap"
 		end
 	end
 	
@@ -1484,34 +1486,6 @@ function sitcar(speaker, args, targetPlayer, removeg)
 	else
 		notify("Could not sit in the seat (it may be locked or out of range).")
 	end
-end
-
-function vehiclevoid(speaker)
-    local character = speaker.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    local seat = humanoid and humanoid.SeatPart
-
-    if not seat or not seat:IsA("VehicleSeat") then
-        notify("You need to be driving a vehicle.")
-        return
-    end
-
-    local vehicleModel = seat:FindFirstAncestorWhichIsA("Model")
-
-    while vehicleModel and vehicleModel.Parent
-        and vehicleModel.Parent:IsA("Model")
-        and vehicleModel.Parent ~= workspace do
-        vehicleModel = vehicleModel.Parent
-    end
-
-    if not vehicleModel then
-        notify("Could not find your vehicle.")
-        return
-    end
-
-    vehicleModel:PivotTo(
-        CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0)
-    )
 end
 
 function bringcar(speaker, forceSpawn)
@@ -1649,8 +1623,15 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
         if isSeated() then
 			if targetPassenger == "bring" then 
 				vehicleModel:PivotTo(originalPivot)
-			elseif targetPassenger == "kill" then
-				vehicleModel:PivotTo(CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0))
+			elseif targetPassenger ~= true then
+				local cftx
+				if targetPassenger == "trap" then
+					cftx = CFrame.new(-306.715485, 84.2401199, 1984.13367, -0.802221119, 5.70582088e-08, -0.597027004, 4.81801123e-08, 1, 3.08312771e-08, 0.597027004, -4.0313255e-09, -0.802221119)
+				end
+				if targetPassenger == "kill" then
+					cftx = CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0)
+				end	
+				vehicleModel:PivotTo(cftx)
 				task.wait(0.05)
 				humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 				task.wait(0.05)
@@ -1701,6 +1682,42 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
 
     notify("Could not seat " .. targetPlayer.Name .. " in time.")
     return false
+end
+
+function vehiclespew(speaker, trd)
+    local character = speaker.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local meineoldcf = character:FindFirstChild("HumanoidRootPart").CFrame
+    local seat = humanoid and humanoid.SeatPart
+
+    if not seat or not seat:IsA("VehicleSeat") then
+        notify("You need to be driving a vehicle.")
+        return
+    end
+
+    local vehicleModel = seat:FindFirstAncestorWhichIsA("Model")
+
+    while vehicleModel and vehicleModel.Parent
+        and vehicleModel.Parent:IsA("Model")
+        and vehicleModel.Parent ~= workspace do
+        vehicleModel = vehicleModel.Parent
+    end
+
+    if not vehicleModel then
+        notify("Could not find your vehicle.")
+        return
+    end
+
+	if trd == "void" then
+    	vehicleModel:PivotTo(CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0))
+	elseif trd == "trap" then
+		vehicleModel:PivotTo(CFrame.new(-306.715485, 84.2401199, 1984.13367, -0.802221119, 5.70582088e-08, -0.597027004, 4.81801123e-08, 1, 3.08312771e-08, 0.597027004, -4.0313255e-09, -0.802221119))
+	end
+
+	task.wait(0.05)
+	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+	task.wait(0.05)
+	character:PivotTo(meineoldcf)
 end
 
 local vtpwalking = nil
@@ -3189,6 +3206,41 @@ TeleportTab:CreateButton({
     end,
 })
 
+TeleportTab2:CreateButton({
+    Name = "Find Car",
+    Callback = function()
+        sitcar(LocalPlayer, {"driver"}, nil, false)
+    end,
+})
+
+TeleportTab2:CreateButton({
+    Name = "Bring Car",
+    Callback = function()
+        bringcar(LocalPlayer, false)
+    end,
+})
+
+TeleportTab2:CreateButton({
+    Name = "Spawn + Bring Car",
+    Callback = function()
+        bringcar(LocalPlayer, true)
+    end,
+})
+
+TeleportTab2:CreateButton({
+    Name = "Void Current Car",
+    Callback = function()
+        vehiclespew(LocalPlayer, "void")
+    end,
+})
+
+TeleportTab2:CreateButton({
+    Name = "Trap Current Car",
+    Callback = function()
+        vehiclespew(LocalPlayer, "trap")
+    end,
+})
+
 TeleportTab2:CreateSection("Players")
 
 -- Lists + Checks --
@@ -3231,34 +3283,6 @@ TeleportTab2:CreateButton({
 })
 
 TeleportTab2:CreateButton({
-    Name = "Find Car",
-    Callback = function()
-        sitcar(LocalPlayer, {"driver"}, nil, false)
-    end,
-})
-
-TeleportTab2:CreateButton({
-    Name = "Bring Car",
-    Callback = function()
-        bringcar(LocalPlayer, false)
-    end,
-})
-
-TeleportTab2:CreateButton({
-    Name = "Spawn + Bring Car",
-    Callback = function()
-        bringcar(LocalPlayer, true)
-    end,
-})
-
-TeleportTab2:CreateButton({
-    Name = "Void Current Car",
-    Callback = function()
-        vehiclevoid(LocalPlayer)
-    end,
-})
-
-TeleportTab2:CreateButton({
     Name = "Vehicle Sit In Player's Car",
     Callback = function()
         sitcar(LocalPlayer, {"passenger"}, tcplayer, false)
@@ -3283,6 +3307,13 @@ TeleportTab2:CreateButton({
     Name = "Kill Player",
     Callback = function()
         sitcar(LocalPlayer, {"tpk"}, tcplayer)
+    end,
+})
+
+TeleportTab2:CreateButton({
+    Name = "Trap Player",
+    Callback = function()
+        sitcar(LocalPlayer, {"tpt"}, tcplayer)
     end,
 })
 
