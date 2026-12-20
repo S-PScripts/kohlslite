@@ -1323,7 +1323,7 @@ function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
 	local rwd = vehicleModel:FindFirstChild("RWD", true)
 	local wheelsFolder = vehicleModel:FindFirstChild("Wheels", true)
 
-	if rwd then table.insert(ignoredObjects, rwd) end
+	if rwd then print(rwd.Position) table.insert(ignoredObjects, rwd) end
 	if wheelsFolder then table.insert(ignoredObjects, wheelsFolder) end
 
 	local function isIgnored(part)
@@ -1360,13 +1360,17 @@ function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
 		obj.Parent = workspace
 	end
 
+	print(rwd.Position)
 	local targetCFrame = destinationCFrame + Vector3.new(0, 3, 0)
 	local offsetFromSeat = seatPart.CFrame:ToObjectSpace(vehicleModel:GetPivot())
 	vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
+	print(rwd.Position)
 
 	for _, obj in ignoredObjects do
 		obj.Parent = originalParents[obj]
 	end
+
+	print(rwd.Position)
 end
 
 function spawnCar(speakerParts, mode, maxDistance, ignoreExisting)
