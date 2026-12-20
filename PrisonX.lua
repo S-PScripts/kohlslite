@@ -1322,8 +1322,8 @@ function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
     local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
     local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
 
+    local rwd = vehicleModel:FindFirstChild("RWD")
     local wasAnchored = {}
-    local rwd = vehicleModel:FindFirstChild("RWD", true)
 
     for _, part in vehicleModel:GetDescendants() do
         if part:IsA("BasePart") then
@@ -1333,7 +1333,7 @@ function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
     end
 
     for part in pairs(wasAnchored) do
-        if not rwd or not part:IsDescendantOf(rwd) then
+        if not rwd or (part ~= rwd and not part:IsDescendantOf(rwd)) then
             part.CFrame = delta * part.CFrame
         end
     end
@@ -1344,6 +1344,7 @@ function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
         part.Anchored = originalState
     end
 end
+
 function spawnCar(speakerParts, mode, maxDistance, ignoreExisting)
 	local prisonItems = workspace:FindFirstChild("Prison_ITEMS")
 	local buttons = prisonItems and prisonItems:FindFirstChild("buttons")
