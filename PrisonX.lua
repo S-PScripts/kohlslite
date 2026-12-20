@@ -1317,16 +1317,28 @@ function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 end
 
 function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
-    resetVelocity(seatPart)
+	resetVelocity(seatPart)
+	
+	local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
+	local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
 
-    local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
-    local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
+	local wasAnchored = {}
+	for _, part in vehicleModel:GetDescendants() do
+		if part:IsA("BasePart") then
+			wasAnchored[part] = part.Anchored
+			part.Anchored = true
+		end
+	end
 
-    for _, part in vehicleModel:GetDescendants() do
-        if part:IsA("BasePart") then
-            part.CFrame = delta * part.CFrame
-        end
-    end
+	for part, _ in wasAnchored do
+		part.CFrame = delta * part.CFrame
+	end
+
+	for part, originalState in wasAnchored do
+		part.AssemblyLinearVelocity = Vector3.zero
+		part.AssemblyAngularVelocity = Vector3.zero
+		part.Anchored = originalState
+	end
 end
 
 function spawnCar(speakerParts, mode, maxDistance, ignoreExisting)
