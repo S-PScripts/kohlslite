@@ -1674,9 +1674,7 @@ function bringcar(speaker, forceSpawn)
 end
 
 function sitTargetAsPassenger(speakerParts, targetPlayer)
-	local function getSeatOffset(seat)
-   		return seat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
-	end
+
     local character = speakerParts.character
     local humanoid = speakerParts.humanoid
     local rootPart = speakerParts.rootPart
@@ -1700,7 +1698,9 @@ function sitTargetAsPassenger(speakerParts, targetPlayer)
         notify("Could not find a valid vehicle.")
         return false
     end
-
+	local function getSeatOffset(seat)
+   		return seat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
+	end
     local targetChar = targetPlayer and targetPlayer.Character
     local targetHumanoid = targetChar and targetChar:FindFirstChildOfClass("Humanoid")
     local targetRoot = targetChar and getRoot(targetChar)
