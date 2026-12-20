@@ -1317,30 +1317,33 @@ function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 end
 
 function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
-	resetVelocity(seatPart)
-	
-	local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
-	local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
+    resetVelocity(seatPart)
 
-	local wasAnchored = {}
-	for _, part in vehicleModel:GetDescendants() do
-		if part:IsA("BasePart") then
-			wasAnchored[part] = part.Anchored
-			part.Anchored = true
-		end
-	end
+    local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
+    local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
 
-	for part, _ in wasAnchored do
-		part.CFrame = delta * part.CFrame
-	end
+    local wasAnchored = {}
+    local rwd = vehicleModel:FindFirstChild("RWD", true)
 
-	for part, originalState in wasAnchored do
-		part.AssemblyLinearVelocity = Vector3.zero
-		part.AssemblyAngularVelocity = Vector3.zero
-		part.Anchored = originalState
-	end
+    for _, part in vehicleModel:GetDescendants() do
+        if part:IsA("BasePart") then
+            wasAnchored[part] = part.Anchored
+            part.Anchored = true
+        end
+    end
+
+    for part in pairs(wasAnchored) do
+        if not rwd or not part:IsDescendantOf(rwd) then
+            part.CFrame = delta * part.CFrame
+        end
+    end
+
+    for part, originalState in pairs(wasAnchored) do
+        part.AssemblyLinearVelocity = Vector3.zero
+        part.AssemblyAngularVelocity = Vector3.zero
+        part.Anchored = originalState
+    end
 end
-
 function spawnCar(speakerParts, mode, maxDistance, ignoreExisting)
 	local prisonItems = workspace:FindFirstChild("Prison_ITEMS")
 	local buttons = prisonItems and prisonItems:FindFirstChild("buttons")
