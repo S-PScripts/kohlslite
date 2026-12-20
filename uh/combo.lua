@@ -14,9 +14,9 @@ getgenv().espsettings = {
 }
 
 getgenv().aimlock = {
-    Aimbot = true,
+    Aimbot = false,
     SilentAim = false,
-    TeamCheck = { Criminals = false, Guards = false, Inmates = true }, -- teams aimlock will lock onto
+    TeamCheck = { Criminals = false, Guards = false, Inmates = false }, -- teams aimlock will lock onto
     ALTeamMates = true, -- it will not target players on your team even if the toggle for them is true
     Target = { Torso = false, Head = true }, -- what part of the player aimbot should toggle
     FOV = 500
