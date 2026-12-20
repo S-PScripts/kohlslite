@@ -1,5 +1,6 @@
 -- PrisonX v1.42 by TS2021 [OPEN-SOURCE]
 -- Not updated constantly
+-- This is definitely not the best PL script, but it's okay enough
 
 --[[
 Features: This script also uses RAYFIELD UI (https://github.com/SiriusSoftwareLtd/Rayfield/)
