@@ -17,6 +17,11 @@ Kill Aura Team Check + Options
 Kill Aura Whitelist
 Kill Aura Visibility
 
+Arrest Aura
+Arrest Aura Radius
+Arrest Aura Team Check + Options
+Arrest Aura Whitelist
+
 Fast Guns (you can also change the rate, default is 0) (-fastguns / -unfastguns / -firerate)
 Auto guns (automatically pick up all guns you can when you respawn) (-autoguns / -unautoguns)
 TP Back Upon Respawn
@@ -89,7 +94,13 @@ local settings = {
 	katc = false, -- team check
 	katype = "All", -- target types
 	katype_allowed = {}, -- table for allowed teams
-
+	
+	-- Arrest aura
+	arrestaura = false,
+	arrestaura_radius = 15,
+	aatc = false, -- arrest aura team check
+	aatype = "Both", -- what players it can arrest
+	
 	-- Remove doors (CAUSES 1 SEC OF LAG WHENEVER YOU RESPAWN)
 	nodoors = false,
 
@@ -142,6 +153,9 @@ local settings = {
 	-- Keep PrisonX after serverhop/rejoin
 	KeepPX = true
 }
+
+ka_wl = {} -- kill aura whitelist
+aa_wl = {} -- arrest aura whitelist
 
 getgenv().espsettings = false -- ESP toggle
 getgenv().aimlock = false -- Aimlock toggle
@@ -721,8 +735,6 @@ end
 
 ----------------------------------------------------------------------------------------
 
-ka_wl = {}
-
 -- kill aura whitelist
 function kill_aura_wl(lcplayer, lcplayerN)
         if not lcplayer then
@@ -877,8 +889,6 @@ RunService.Heartbeat:Connect(function()
 end)
 
 ----------------------------------------------------------------------------------------
-
-aa_wl = {}
 
 -- arrest aura whitelist
 function arrest_aura_wl(lcplayer, lcplayerN)
@@ -3168,6 +3178,48 @@ CombatTab:CreateDropdown({
     end,
 })
 
+CombatTab:CreateSection("Arrest Aura")
+CombatTab:CreateToggle({
+    Name = "Arrest Aura",
+    CurrentValue = settings.arrestaura,
+    Flag = "ArrestAuraToggle",
+    Callback = function(Value)
+        settings.arrestaura = Value
+    end,
+})
+
+CombatTab:CreateSlider({
+    Name = "Arrest Aura Radius",
+    Range = {1,15},
+    Increment = 1,
+    Suffix = "studs",
+    CurrentValue = settings.arrestaura_radius,
+    Flag = "AARadiusSlider",
+    Callback = function(Value)
+        settings.arrestaura_radius = Value
+    end,
+})
+
+CombatTab:CreateToggle({
+    Name = "Team Check",
+    CurrentValue = settings.aatc,
+    Flag = "ArrestAuraTCToggle",
+    Callback = function(Value)
+        settings.aatc = Value
+    end,
+})
+
+CombatTab:CreateDropdown({
+    Name = "Teams Allowed",
+    Options = aatypes,
+    CurrentValue = settings.aatype,
+    Flag = "ArrestAuraTeamDropdown",
+    Callback = function(Option)
+        settings.aatype = Option[1]
+        --print("Updated")
+    end,
+})
+
 -- Teleport Tab --
 -- Locations --
 local selectedTeleport = nil
@@ -3945,6 +3997,22 @@ LCTab:CreateButton({
     Callback = function()
         for _, ka in ipairs(ka_wl) do
     		print(ka)
+		end
+    end,
+})
+
+LCTab:CreateButton({
+    Name = "Add/Remove from Arrest Aura WL",
+    Callback = function()
+        arrest_aura_wl(lcplayer, lcplayer.Name)
+    end,
+})
+
+LCTab:CreateButton({
+    Name = "Print AA WL List",
+    Callback = function()
+        for _, aa in ipairs(aa_wl) do
+    		print(aa)
 		end
     end,
 })
