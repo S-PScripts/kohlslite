@@ -1316,7 +1316,7 @@ function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 	vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
 end
 
-function moveVehicleByCFrame2(seatPart, vehicleModel, destinationCFrame)
+function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
     resetVelocity(seatPart)
 
     local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
