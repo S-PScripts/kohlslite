@@ -2267,12 +2267,13 @@ LocalPlayer.CharacterAdded:Connect(function(char)
 
 		-- Anti Tase
 		if settings.antitase and des.Animation.AnimationId == "rbxassetid://279227693" then
-			local nbgui = LocalPlayer.PlayerGui.Home.hud.BackpackUI
+			local nbgui
+			pcall(function() nbgui = LocalPlayer.PlayerGui.Home.hud.BackpackUI end)
 			des:Stop()
 			des:Destroy()
 			LocalPlayer.Character.Humanoid.PlatformStand = false
             LocalPlayer.Character.Humanoid.Sit = false
-            nbgui.Visible = true
+            if nbgui then nbgui.Visible = true end
 			local wspeed = normalWS
 			local jpower = normalJP
 			hbeat:Wait()
