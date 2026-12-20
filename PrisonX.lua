@@ -1316,24 +1316,20 @@ function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 	vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
 end
 
-function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
-	resetVelocity(seatPart)
+function moveVehicleByCFrame2(seatPart, vehicleModel, destinationCFrame)
+    resetVelocity(seatPart)
 
-	local targetCFrame = destinationCFrame + Vector3.new(0, 3, 0)
-	local oldPivot = vehicleModel:GetPivot()
-	local offsetFromSeat = seatPart.CFrame:ToObjectSpace(oldPivot)
-	local newPivot = targetCFrame * offsetFromSeat
+    local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
+    local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
 
-	local delta = newPivot * oldPivot:Inverse()
+    local body = vehicleModel:FindFirstChild("Body")
+    if not body then return end
 
-	local body = vehicleModel:FindFirstChild("Body")
-	if not body then return end
-
-	for _, part in body:GetDescendants() do
-		if part:IsA("BasePart") then
-			part.CFrame = delta * part.CFrame
-		end
-	end
+    for _, part in body:GetDescendants() do
+        if part:IsA("BasePart") then
+            part.CFrame = delta * part.CFrame
+        end
+    end
 end
 
 function spawnCar(speakerParts, mode, maxDistance, ignoreExisting)
