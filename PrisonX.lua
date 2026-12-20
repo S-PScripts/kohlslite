@@ -1137,30 +1137,29 @@ end
 local MAX_SPEED = 100
 local isSitting = false
 
--- anti-sit
+-- Anti-sit
 Humanoid.Seated:Connect(function(sittingActive, seatPart)
-    isSitting = sittingActive
-    
-    if isSitting and settings.antisit then
-        task.defer(function()
-            Humanoid.Sit = false
-        end)
-    end
+	if sittingActive and settings.antisit then
+		task.defer(function()
+			Humanoid.Sit = false
+		end)
+		return
+	end
+	
+	isSitting = sittingActive
 end)
 
--- velocity limit
+-- Velocity limit
 RunService.Heartbeat:Connect(function()
-    if HumanoidRootPart and not isSitting then
-        local curv = HumanoidRootPart.AssemblyLinearVelocity
-        local horv = Vector3.new(curv.X, 0, curv.Z)
-        
-        if horv.Magnitude > MAX_SPEED then
-            HumanoidRootPart.AssemblyLinearVelocity = Vector3.new(0, curv.Y, 0)
-            
-            -- local clampedHorizontal = horizontalVelocity.Unit * MAX_SPEED
-            -- HumanoidRootPart.AssemblyLinearVelocity = Vector3.new(clampedHorizontal.X, currentVelocity.Y, clampedHorizontal.Z)
-        end
-    end
+	if HumanoidRootPart and not isSitting then
+		local curv = HumanoidRootPart.AssemblyLinearVelocity
+		local horv = Vector3.new(curv.X, 0, curv.Z)
+		
+		if horv.Magnitude > MAX_SPEED then
+			local clampedHorv = horv.Unit * MAX_SPEED
+			HumanoidRootPart.AssemblyLinearVelocity = Vector3.new(clampedHorv.X, curv.Y, clampedHorv.Z)
+		end
+	end
 end)
 
 ----------------------------------------------------------------------------------------
