@@ -1316,15 +1316,62 @@ function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 	vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
 end
 
+function inspectVehicle(seatPart, vehicleModel)
+    print("===== VEHICLE INSPECTION =====")
+    print("Vehicle:", vehicleModel:GetFullName())
+    print("Vehicle pivot:", vehicleModel:GetPivot().Position)
+    print("Seat:", seatPart.Position)
+
+    for _, obj in vehicleModel:GetDescendants() do
+        if obj:IsA("BasePart") then
+            print(
+                obj:GetFullName(),
+                "Position:", obj.Position,
+                "Distance from seat:", (obj.Position - seatPart.Position).Magnitude
+            )
+        elseif obj:IsA("Model") then
+            print("MODEL:", obj:GetFullName(), "Pivot:", obj:GetPivot().Position)
+        end
+    end
+end
+
 function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
     resetVelocity(seatPart)
-
+	inspectVehicle(seatPart, vehicleModel)
+	
     local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
     local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
 
     local body = vehicleModel:FindFirstChild("Body")
     if not body then return end
+	for _, obj in body:GetDescendants() do
+    	if obj:IsA("BasePart") then
+        	print(obj.Name, obj.Position)
+    	end
+	end
+	local min = Vector3.new(math.huge, math.huge, math.huge)
+local max = Vector3.new(-math.huge, -math.huge, -math.huge)
 
+for _, part in body:GetDescendants() do
+    if part:IsA("BasePart") then
+        min = Vector3.new(
+            math.min(min.X, part.Position.X),
+            math.min(min.Y, part.Position.Y),
+            math.min(min.Z, part.Position.Z)
+        )
+
+        max = Vector3.new(
+            math.max(max.X, part.Position.X),
+            math.max(max.Y, part.Position.Y),
+            math.max(max.Z, part.Position.Z)
+        )
+    end
+end
+
+print("Body bounds centre:", (min + max) / 2)
+print("Body pivot:", body:GetPivot().Position)
+print("Bounds size:", max - min)
+	
     local newSeatCFrame = delta * seatPart.CFrame
     local newBodyPivot = delta * body:GetPivot()
 
