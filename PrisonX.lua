@@ -179,12 +179,13 @@ local OtherTab = Window:CreateTab("Other", nil)
 -- Variables
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
-local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-local Humanoid = Character:WaitForChild("Humanoid")
-local HumanoidRootPart = Character:WaitForChild("HumanoidRootPart")
+local Character
+local Humanoid
+local HumanoidRootPart
 
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
 
 local hbeat = RunService.Heartbeat
 local rstepped = RunService.RenderStepped
@@ -237,7 +238,7 @@ function checkSniper()
 	return false
 end
 
-riot_pass, type = checkRIOT()
+riot_pass, ptype = checkRIOT()
 mafia_pass = checkMAFIA()
 sniper_pass = checkSniper()
 
@@ -419,7 +420,7 @@ local TeleportAliases = {
 	["front"] = "prison_wall",
 
 	["garage"] = "garage",
-	["garage"] = "garages",
+	["garages"] = "garage",
 
 	["sewer"] = "sewers",
 	["sewers"] = "sewers",
@@ -605,7 +606,8 @@ local function GetGun(GunName)
         task.wait()
 		character:PivotTo(Giver.CFrame * CFrame.new(0, 2, 0))
     until GetTool(GunName)
-	
+
+	return GetTool(GunName) ~= nil
 	--hrp.Anchored = false
 end
 
@@ -1107,6 +1109,7 @@ function speedSwitch(scr, tz)
 	if not tz then return end
 
 	newspcon = RunService.Heartbeat:Connect(function(dt)
+		local targetMaxSpeed = settings.sval
 		local char = LocalPlayer.Character
 		local hum = char and char:FindFirstChildWhichIsA("Humanoid")
 		local seat = hum and hum.SeatPart
@@ -1616,7 +1619,7 @@ end
 Killfeed.ChildAdded:Connect(function(newChild)
     if settings.killfeed then
 	    print("New killfeed entry:", newChild.Name)
-	    notify(newChild.name, 1)
+	    notify(newChild.Name, 1)
     end
 end)
 
@@ -1682,6 +1685,17 @@ task.spawn(function()
 	end
 end)
 
+local function updateCharacter(char)
+    Character = char
+    Humanoid = char:WaitForChild("Humanoid")
+    HumanoidRootPart = char:WaitForChild("HumanoidRootPart")
+end
+
+LocalPlayer.CharacterAdded:Connect(updateCharacter)
+
+if LocalPlayer.Character then
+    updateCharacter(LocalPlayer.Character)
+end
 ----------------------------------------------------------------------------------------
 
 -- Hide trees
@@ -2128,17 +2142,19 @@ local function isHoldingSnack()
 end
 
 local function temporaryNoClip(duration)
+	local originalCollision = {}
     for _, part in pairs(gchr:GetDescendants()) do
         if part:IsA("BasePart") then
+			originalCollision[part] = part.CanCollide
             part.CanCollide = false
         end
     end
     task.wait(duration)
-    for _, part in pairs(gchr:GetDescendants()) do
-        if part:IsA("BasePart") then
-            part.CanCollide = true
-        end
-    end
+    for part, originalValue in pairs(originalCollision) do
+    	if part.Parent then
+        	part.CanCollide = originalValue
+    	end
+	end
 end
 
 UserInputService.JumpRequest:Connect(function()
@@ -2425,12 +2441,18 @@ local function hookTool(tool)
 	applySounds(tool)
 
 	tool.DescendantAdded:Connect(function(obj)
-		if obj:IsA("Sound") then
-			local id = tools[tool.Name][obj.Name]
-			if id then
-				obj.SoundId = id
-			end
-		end
+    	if not settings.oldsounds then return end
+
+    	if settings.oldsoundsmeonly and tool.Parent ~= LocalPlayer.Character then
+       		return
+    	end
+
+    	if obj:IsA("Sound") then
+        	local id = tools[tool.Name][obj.Name]
+        	if id then
+            	obj.SoundId = id
+        	end
+    	end
 	end)
 end
 
@@ -2518,9 +2540,10 @@ Players.PlayerAdded:Connect(monitor)
 local function handleCommand(msg)
     local lowerMsg = msg:lower()
 	
-	if lowerMsg == prefix.."lc" or lowerMsg == prefix.."location" or lowerMsg == prefix.."pgoto" then
+	local command = lowerMsg:match("^(%S+)")
+	if command == prefix.."lc" or command == prefix.."location" or command == prefix.."pgoto" then
 		local parts = lowerMsg:split(" ")
-        local ln = table.concat(parts, " ", 2)
+        local ln = lowerMsg:match("^%S+%s+(.+)$")
 		if not ln then notify("Enter a location.") return end
 
 		cln = ln:lower():gsub("%s+", " "):gsub("^%s*(.-)%s*$", "%1")
@@ -2529,14 +2552,15 @@ local function handleCommand(msg)
 		
 		teleportTo(teleportId)
     end
-
-	if lowerMsg:sub(1, #prefix + 3) == prefix.."gun" then
+	
+    local command = lowerMsg:match("^(%S+)")
+	if command == prefix.."gun" then
     	local parts = lowerMsg:split(" ")
     	local gun = parts[2]
 
    	 	if not gun then notify("Enter a gun name.") return end
 
-    	local ggun = gunAliases[input] or input:upper()
+    	local ggun = gunAliases[gun] or gun:upper()
     	if not table.find(allGuns, ggun) then notify("Invalid gun: " .. gun) return end
 
     	local char = LocalPlayer.Character; if not char then return end
@@ -3036,7 +3060,7 @@ TeleportTab2:CreateButton({
 TeleportTab2:CreateToggle({
     Name = "Vehicle TPWalk",
     CurrentValue = settings.auto_fg,
-    Flag = "FastGunsToggle",
+    Flag = "VTPWToggle",
     Callback = function(Value)
         if Value then
 			startVtpwalk(LocalPlayer, vtpwalkSpeed)
@@ -3199,9 +3223,14 @@ AutoTab:CreateToggle({
     Name = "Keycard Grabber",
     CurrentValue = settings.akeycard,
     Flag = "KCGrabberToggle",
-    Callback = function(Value)
-        settings.akeycard = Value
-    end,
+	Callback = function(Value)
+    	settings.akeycard = Value
+    	if Value then
+        	start()
+    	else
+        	running = false
+    	end
+	end,
 })
 
 -- Protection Tab --
@@ -3228,7 +3257,7 @@ ProtectTab:CreateToggle({
 
 ProtectTab:CreateToggle({
     Name = "Anti Sit",
-    CurrentValue = settings.antitase,
+    CurrentValue = settings.antisit,
     Flag = "AntiSitToggle",
     Callback = function(Value)
         settings.antisit = Value
@@ -3250,7 +3279,7 @@ PlayerTab:CreateToggle({
 
 PlayerTab:CreateToggle({
     Name = "Auto Sprint",
-    CurrentValue = settings.ijump,
+    CurrentValue = settings.autosprint,
     Flag = "ASToggle",
     Callback = function(Value)
         settings.autosprint = Value
