@@ -144,7 +144,7 @@ local function notify(text, time)
     end)
 end
 
-local version = "v1.428"
+local version = "v1.429"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
@@ -1109,7 +1109,7 @@ function speedSwitch(scr, tz)
 	if not tz then return end
 
 	newspcon = RunService.Heartbeat:Connect(function(dt)
-		local targetMaxSpeed = settings.sval
+		local targetMaxSpeed = scr
 		local char = LocalPlayer.Character
 		local hum = char and char:FindFirstChildWhichIsA("Humanoid")
 		local seat = hum and hum.SeatPart
