@@ -1316,38 +1316,13 @@ function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 	vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
 end
 
-function inspectVehicle(seatPart, vehicleModel)
-    print("===== VEHICLE INSPECTION =====")
-    print("Vehicle:", vehicleModel:GetFullName())
-    print("Vehicle pivot:", vehicleModel:GetPivot().Position)
-    print("Seat:", seatPart.Position)
-
-    for _, obj in vehicleModel:GetDescendants() do
-        if obj:IsA("BasePart") then
-            print(
-                obj:GetFullName(),
-                "Position:", obj.Position,
-                "Distance from seat:", (obj.Position - seatPart.Position).Magnitude
-            )
-        elseif obj:IsA("Model") then
-            print("MODEL:", obj:GetFullName(), "Pivot:", obj:GetPivot().Position)
-        end
-    end
-end
-
 function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
     resetVelocity(seatPart)
 
-    local body = vehicleModel:FindFirstChild("Body")
-    if not body then return end
-
-    local bodySeat = body:FindFirstChild("VehicleSeat")
-    if not bodySeat or not bodySeat:IsA("VehicleSeat") then return end
-
     local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
-    local delta = targetSeatCFrame * bodySeat.CFrame:Inverse()
+    local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
 
-    for _, part in body:GetDescendants() do
+    for _, part in vehicleModel:GetDescendants() do
         if part:IsA("BasePart") then
             part.CFrame = delta * part.CFrame
         end
