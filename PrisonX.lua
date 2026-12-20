@@ -1134,7 +1134,7 @@ function speedSwitch(scr, tz)
 end
 
 ----------------------------------------------------------------------------------------
-local MAX_SPEED = 50
+local MAX_SPEED = 100
 local isSitting = false
 
 -- anti-sit
