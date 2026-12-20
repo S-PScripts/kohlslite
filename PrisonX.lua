@@ -10,6 +10,12 @@ Trespassing/Hostile Player Detector (-htdetect / -unhtdetect)
 Anti Arrest (-antiar / -unantiar)
 Anti Tase (-antitase / -unantitase)
 
+Kill Aura
+Kill Aura Radius
+Kill Aura Team Check + Options
+Kill Aura Whitelist
+Kill Aura Visibility
+
 Fast Guns (you can also change the rate, default is 0) (-fastguns / -unfastguns / -firerate)
 Auto guns (automatically pick up all guns you can when you respawn) (-autoguns / -unautoguns)
 TP Back Upon Respawn
@@ -34,10 +40,14 @@ FOV Changer
 Spin
 Infinite Jump
 Auto Sprint / Speed Changer
+(Vehicle) Goto
 
 Auto Keycard (-akeycard/-unakeycard)
 
 Fling Any Player
+Kick Any Player
+Vehicle Sit
+
 
 Credits to github.com/tomatotxt for the initial code
 Credits to github.com/NewMatheusDC for a bit of the GUI
@@ -71,6 +81,15 @@ local settings = {
 	auto_fg = false,
 	auto_fgrate = 0, -- if you want to make it slower...
 
+	-- Kill aura
+	killaura = false,
+	killaura_radius = 10,
+	killaura_sphere = false, -- visual sphere
+	
+	katc = false, -- team check
+	katype = "All", -- target types
+	katype_allowed = {}, -- table for allowed teams
+
 	-- Remove doors (CAUSES 1 SEC OF LAG WHENEVER YOU RESPAWN)
 	nodoors = false,
 
@@ -99,11 +118,6 @@ local settings = {
 	oldsounds = true,
 	oldsoundsmeonly = false, -- if you want it to just apply to your guns
 
-	-- Kill aura
-	killaura = false,
-	killaura_radius = 10,
-	killaura_sphere = false, -- see the area affected
-	
 	-- Hide trees
 	htrees = false,
 
@@ -1316,50 +1330,28 @@ function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 end
 
 function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
-    resetVelocity(seatPart)
+	resetVelocity(seatPart)
+	
+	local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
+	local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
 
-    local targetSeatCFrame = destinationCFrame + Vector3.new(0, 3, 0)
-    local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
+	local wasAnchored = {}
+	for _, part in vehicleModel:GetDescendants() do
+		if part:IsA("BasePart") then
+			wasAnchored[part] = part.Anchored
+			part.Anchored = true
+		end
+	end
 
-    local rwd = vehicleModel:FindFirstChild("RWD")
-    if not rwd then return end
+	for part, _ in wasAnchored do
+		part.CFrame = delta * part.CFrame
+	end
 
-    local rwdWeld
-
-    local body = vehicleModel:FindFirstChild("Body")
-    local main = body and body:FindFirstChild("Main")
-
-    if main then
-        for _, obj in main:GetChildren() do
-            if obj:IsA("WeldConstraint")
-                and (obj.Part0 == rwd or obj.Part1 == rwd) then
-                rwdWeld = obj
-                rwdWeld.Enabled = false
-                break
-            end
-        end
-    end
-
-    local wasAnchored = {}
-
-    for _, part in vehicleModel:GetDescendants() do
-        if part:IsA("BasePart") then
-            wasAnchored[part] = part.Anchored
-            part.Anchored = true
-        end
-    end
-
-    for part in pairs(wasAnchored) do
-        if part ~= rwd and not part:IsDescendantOf(rwd) then
-            part.CFrame = delta * part.CFrame
-        end
-    end
-
-    for part, originalState in pairs(wasAnchored) do
-        part.AssemblyLinearVelocity = Vector3.zero
-        part.AssemblyAngularVelocity = Vector3.zero
-        part.Anchored = originalState
-    end
+	for part, originalState in wasAnchored do
+		part.AssemblyLinearVelocity = Vector3.zero
+		part.AssemblyAngularVelocity = Vector3.zero
+		part.Anchored = originalState
+	end
 end
 
 function spawnCar(speakerParts, mode, maxDistance, ignoreExisting)
