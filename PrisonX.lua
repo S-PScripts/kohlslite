@@ -144,7 +144,7 @@ local function notify(text, time)
     end)
 end
 
-local version = "v1.427"
+local version = "v1.428"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
@@ -1312,7 +1312,9 @@ end
 function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 	resetVelocity(seatPart)
 
-	local rwd = vehicleModel:FindFirstChild("RWD")
+	local rwd = vehicleModel:FindFirstChild("RWD", true)
+	print("Vehicle model:", vehicleModel.Name, "| Found RWD:", rwd)
+
 	local originalParent = rwd and rwd.Parent
 
 	if rwd then
