@@ -1319,58 +1319,21 @@ end
 function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
 	resetVelocity(seatPart)
 
-	local ignoredObjects = {}
-	local rwd = vehicleModel:FindFirstChild("RWD", true)
-	local wheelsFolder = vehicleModel:FindFirstChild("Wheels", true)
-
-	if rwd then print(rwd.Position) table.insert(ignoredObjects, rwd) end
-	if wheelsFolder then table.insert(ignoredObjects, wheelsFolder) end
-
-	local function isIgnored(part)
-		if not part then return false end
-		for _, obj in ignoredObjects do
-			if part == obj or part:IsDescendantOf(obj) then
-				return true
-			end
-		end
-		return false
-	end
-
-	for _, desc in vehicleModel:GetDescendants() do
-		if desc:IsA("WeldConstraint") then
-			if isIgnored(desc.Part0) ~= isIgnored(desc.Part1) then
-				desc.Enabled = false
-			end
-		elseif desc:IsA("Weld") or desc:IsA("Motor6D") then
-			if isIgnored(desc.Part0) ~= isIgnored(desc.Part1) then
-				desc.Part0 = nil
-			end
-		elseif desc:IsA("Constraint") then
-			local p0 = desc.Attachment0 and desc.Attachment0.Parent
-			local p1 = desc.Attachment1 and desc.Attachment1.Parent
-			if isIgnored(p0) ~= isIgnored(p1) then
-				desc.Enabled = false
-			end
-		end
-	end
-
-	local originalParents = {}
-	for _, obj in ignoredObjects do
-		originalParents[obj] = obj.Parent
-		obj.Parent = workspace
-	end
-
-	print(rwd.Position)
 	local targetCFrame = destinationCFrame + Vector3.new(0, 3, 0)
-	local offsetFromSeat = seatPart.CFrame:ToObjectSpace(vehicleModel:GetPivot())
-	vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
-	print(rwd.Position)
+	local oldPivot = vehicleModel:GetPivot()
+	local offsetFromSeat = seatPart.CFrame:ToObjectSpace(oldPivot)
+	local newPivot = targetCFrame * offsetFromSeat
 
-	for _, obj in ignoredObjects do
-		obj.Parent = originalParents[obj]
+	local delta = newPivot * oldPivot:Inverse()
+
+	local body = vehicleModel:FindFirstChild("Body")
+	if not body then return end
+
+	for _, part in body:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.CFrame = delta * part.CFrame
+		end
 	end
-
-	print(rwd.Position)
 end
 
 function spawnCar(speakerParts, mode, maxDistance, ignoreExisting)
