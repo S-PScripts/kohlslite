@@ -1325,6 +1325,16 @@ function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
     local body = vehicleModel:FindFirstChild("Body")
     if not body then return end
 
+    local newSeatCFrame = delta * seatPart.CFrame
+    local newBodyPivot = delta * body:GetPivot()
+
+    print("Destination:", destinationCFrame.Position)
+    print("Seat before:", seatPart.Position)
+    print("Seat after:", newSeatCFrame.Position)
+    print("Body before:", body:GetPivot().Position)
+    print("Body after:", newBodyPivot.Position)
+    print("Distance:", (newSeatCFrame.Position - seatPart.Position).Magnitude)
+
     for _, part in body:GetDescendants() do
         if part:IsA("BasePart") then
             part.CFrame = delta * part.CFrame
