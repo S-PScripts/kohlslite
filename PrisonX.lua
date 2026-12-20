@@ -480,7 +480,7 @@ end
 table.sort(TeleportDisplayNames)
 
 
-local function teleportTo(id)
+local function teleportTo(id, sex)
     local data = Teleports[id]
     if not data then
         warn("Teleport ID not found:", id)
@@ -496,7 +496,7 @@ local function teleportTo(id)
     if seatPart and seatPart:IsA("VehicleSeat") then
         local vehicleModel = getTopModel(seatPart)
         if vehicleModel then
-            moveVehicleToCFrame(seatPart, vehicleModel, data.cframe)
+            if sex then moveVehicleToCFrame2(seatPart, vehicleModel, data.cframe) else moveVehicleToCFrame(seatPart, vehicleModel, data.cframe) end
             notify("Teleported vehicle to: " .. data.name)
             return
         end
@@ -1310,6 +1310,13 @@ function sitInSeat(speakerParts, seat)
 end
 
 function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
+	resetVelocity(seatPart)
+	local targetCFrame = CFrame.new(destinationCFrame.Position + Vector3.new(0, 3, 0))
+	local offsetFromSeat = seatPart.CFrame:ToObjectSpace(vehicleModel:GetPivot())
+	vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
+end
+
+function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
 	resetVelocity(seatPart)
 
 	local ignoredObjects = {}
@@ -3023,7 +3030,19 @@ TeleportTab:CreateButton({
             return
         end
 
-        teleportTo(selectedTeleport)
+        teleportTo(selectedTeleport, false)
+    end,
+})
+
+TeleportTab:CreateButton({
+    Name = "Go 2",
+    Callback = function()
+        if not selectedTeleport then
+            notify("Select a location first!")
+            return
+        end
+
+        teleportTo(selectedTeleport, true)
     end,
 })
 
