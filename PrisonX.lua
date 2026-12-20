@@ -1651,9 +1651,10 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
 				vehicleModel:PivotTo(originalPivot)
 			elseif targetPassenger == "kill" then
 				vehicleModel:PivotTo(CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0))
-				--task.wait()
-				--humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-				--character:PivotTo(originalPivot)
+				task.wait(0.05)
+				humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+				task.wait(0.05)
+				character:PivotTo(originalPivot)
 			end
 			driverSeat.AssemblyLinearVelocity = Vector3.zero
     		driverSeat.AssemblyAngularVelocity = Vector3.zero
