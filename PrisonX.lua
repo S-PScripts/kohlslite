@@ -1652,10 +1652,16 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
         local predictedPos = targetRoot.Position
             + Vector3.new(velocity.X * 0.1, -0.3, velocity.Z * 0.1)
 
-        vehicleModel:PivotTo(CFrame.new(predictedPos) * seatOffset)
+		local velocity = targetRoot.AssemblyLinearVelocity
+		local predictedPos = targetRoot.Position
+    	+ Vector3.new(velocity.X * 0.1, -0.3, velocity.Z * 0.1)
 
-        driverSeat.AssemblyLinearVelocity = Vector3.zero
-        driverSeat.AssemblyAngularVelocity = Vector3.zero
+		local _, yaw, _ = targetRoot.CFrame:ToOrientation()
+		local targetSeatCFrame = CFrame.new(predictedPos) * CFrame.Angles(0, yaw, 0)
+
+		vehicleModel:PivotTo(targetSeatCFrame * seatOffset)
+        --driverSeat.AssemblyLinearVelocity = Vector3.zero
+        --driverSeat.AssemblyAngularVelocity = Vector3.zero
 	end
 
     if vehicleModel.Parent then
