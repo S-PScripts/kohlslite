@@ -1323,6 +1323,24 @@ function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
     local delta = targetSeatCFrame * seatPart.CFrame:Inverse()
 
     local rwd = vehicleModel:FindFirstChild("RWD")
+    if not rwd then return end
+
+    local rwdWeld
+
+    local body = vehicleModel:FindFirstChild("Body")
+    local main = body and body:FindFirstChild("Main")
+
+    if main then
+        for _, obj in main:GetChildren() do
+            if obj:IsA("WeldConstraint")
+                and (obj.Part0 == rwd or obj.Part1 == rwd) then
+                rwdWeld = obj
+                rwdWeld.Enabled = false
+                break
+            end
+        end
+    end
+
     local wasAnchored = {}
 
     for _, part in vehicleModel:GetDescendants() do
@@ -1333,7 +1351,7 @@ function moveVehicleToCFrame2(seatPart, vehicleModel, destinationCFrame)
     end
 
     for part in pairs(wasAnchored) do
-        if not rwd or (part ~= rwd and not part:IsDescendantOf(rwd)) then
+        if part ~= rwd and not part:IsDescendantOf(rwd) then
             part.CFrame = delta * part.CFrame
         end
     end
