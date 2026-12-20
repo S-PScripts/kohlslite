@@ -1070,11 +1070,11 @@ local function serverban(targetInput)
 		end
 
 		local targetVelocity = currentTargetRoot.AssemblyLinearVelocity
-		local predictedPosition = currentTargetRoot.Position + (targetVelocity * predictionScale)
+		local predictedPosition = currentTargetRoot.Position -- + (targetVelocity * predictionScale)
 		local predictedCFrame = CFrame.new(predictedPosition) * (currentTargetRoot.CFrame - currentTargetRoot.Position)
 
 		local alpha = math.clamp(dt * 25, 0, 1)
-		local smoothedCFrame = wheel.CFrame:Lerp(predictedCFrame, alpha)
+		--local smoothedCFrame = wheel.CFrame:Lerp(predictedCFrame, alpha)
 
 		local actualDistance = (wheel.Position - currentTargetRoot.Position).Magnitude
 		local touchThreshold = (wheel.Size.Y / 2) + (currentTargetRoot.Size.Y / 2) + 0.5
@@ -1087,9 +1087,9 @@ local function serverban(targetInput)
 			wheel.AssemblyLinearVelocity = Vector3.zero
 		end
 
-		localRoot.CFrame = smoothedCFrame * CFrame.new(0, -1.5, 0)
+		localRoot.CFrame = predictedCFrame * CFrame.new(0, -1.5, 0)
 		localRoot.AssemblyLinearVelocity = Vector3.zero
-		wheel.CFrame = smoothedCFrame
+		wheel.CFrame = predictedCFrame
 	end)
 end
 
