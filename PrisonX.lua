@@ -1627,8 +1627,7 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
 				local cftx
 				if targetPassenger == "trap" then
 					cftx = CFrame.new(-306.715485, 84.2401199, 1984.13367, -0.802221119, 5.70582088e-08, -0.597027004, 4.81801123e-08, 1, 3.08312771e-08, 0.597027004, -4.0313255e-09, -0.802221119)
-					local pivotOffset = driverSeat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
-					vehicleModel:PivotTo(cftx * pivotOffset)
+					moveVehicleToCFrame(driverSeat, vehicleModel, cftx)
 				end
 				if targetPassenger == "kill" then
 					cftx = CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0)
@@ -1714,8 +1713,7 @@ function vehiclespew(speaker, trd)
     	vehicleModel:PivotTo(CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0))
 	elseif trd == "trap" then
 		local cftx = CFrame.new(-306.715485, 84.2401199, 1984.13367, -0.802221119, 5.70582088e-08, -0.597027004, 4.81801123e-08, 1, 3.08312771e-08, 0.597027004, -4.0313255e-09, -0.802221119)
-		local pivotOffset = driverSeat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
-		vehicleModel:PivotTo(cftx * pivotOffset)
+		moveVehicleToCFrame(seat, vehicleModel, cftx)
 	end
 
 	task.wait(0.2)
