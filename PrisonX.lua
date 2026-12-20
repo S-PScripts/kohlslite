@@ -1,4 +1,4 @@
--- PrisonX v1.42 by TS2021 [OPEN-SOURCE]
+-- PrisonX v1.45 by TS2021 [OPEN-SOURCE]
 -- Not updated constantly
 -- This is definitely not the best PL script, but it's okay enough
 
@@ -158,7 +158,7 @@ local function notify(text, time)
     end)
 end
 
-local version = "v1.429"
+local version = "v1.45"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
@@ -1623,6 +1623,7 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
 				vehicleModel:PivotTo(originalPivot)
 			elseif targetPassenger == "kill" then
 				vehicleModel:PivotTo(CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0))
+				task.wait()
 				humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 				character:PivotTo(originalPivot)
 			end
