@@ -1486,6 +1486,34 @@ function sitcar(speaker, args, targetPlayer, removeg)
 	end
 end
 
+function vehiclevoid(speaker)
+    local character = speaker.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local seat = humanoid and humanoid.SeatPart
+
+    if not seat or not seat:IsA("VehicleSeat") then
+        notify("You need to be driving a vehicle.")
+        return
+    end
+
+    local vehicleModel = seat:FindFirstAncestorWhichIsA("Model")
+
+    while vehicleModel and vehicleModel.Parent
+        and vehicleModel.Parent:IsA("Model")
+        and vehicleModel.Parent ~= workspace do
+        vehicleModel = vehicleModel.Parent
+    end
+
+    if not vehicleModel then
+        notify("Could not find your vehicle.")
+        return
+    end
+
+    vehicleModel:PivotTo(
+        CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0)
+    )
+end
+
 function bringcar(speaker, forceSpawn)
 	local function runBringOnce(targetSeat)
 		local speakerParts = getCharacterParts(speaker)
@@ -1623,9 +1651,9 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
 				vehicleModel:PivotTo(originalPivot)
 			elseif targetPassenger == "kill" then
 				vehicleModel:PivotTo(CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0))
-				task.wait()
-				humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-				character:PivotTo(originalPivot)
+				--task.wait()
+				--humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+				--character:PivotTo(originalPivot)
 			end
 			driverSeat.AssemblyLinearVelocity = Vector3.zero
     		driverSeat.AssemblyAngularVelocity = Vector3.zero
@@ -3219,6 +3247,13 @@ TeleportTab2:CreateButton({
     Name = "Spawn + Bring Car",
     Callback = function()
         bringcar(LocalPlayer, true)
+    end,
+})
+
+TeleportTab2:CreateButton({
+    Name = "Void Current Car",
+    Callback = function()
+        vehiclevoid(LocalPlayer)
     end,
 })
 
