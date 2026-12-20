@@ -218,9 +218,9 @@ local Camera = workspace.Camera
 
 local Teams = game:GetService("Teams")
 
--- will not be readded for PL Legacy
 local TeamEvent = ReplicatedStorage.Remotes:WaitForChild("RequestTeamChange")
 local meleeEvent = ReplicatedStorage.meleeEvent
+local arrestRemote = ReplicatedStorage.Remotes.ArrestPlayer
 
 local TeamList = {"Criminals", "Inmates", "Guards"}
 
@@ -874,6 +874,122 @@ RunService.Heartbeat:Connect(function()
             	end
 			end
         end
+    end
+end)
+
+----------------------------------------------------------------------------------------
+
+aa_wl = {}
+
+-- arrest aura whitelist
+function arrest_aura_wl(lcplayer, lcplayerN)
+        if not lcplayer then
+            warn("No player selected")
+            return
+        end
+
+        local playerName = lcplayerN
+        local index = table.find(aa_wl, playerName)
+
+        if index then
+            table.remove(aa_wl, index)
+            print(playerName .. " unwhitelisted from arrest aura.")
+			Notify(playerName .. " unwhitelisted from arrest aura.")
+        else
+            table.insert(aa_wl, playerName)
+            print(playerName .. " whitelisted from arrest aura.")
+			Notify(playerName .. " whitelisted from arrest aura.")
+        end
+end
+
+-- Arrest aura
+aatypes = {
+	"Criminals",
+	"Inmates",
+	"Both"
+}
+
+local function IsArrestable(plr)
+	local char = plr.Character
+	
+    -- Can't arrest yourself
+    if plr == LocalPlayer then
+        return false
+    end
+
+    -- Must be a Guard to arrest
+    if LocalPlayer.Team.Name ~= "Guards" then
+        return false
+    end
+
+    -- Can't arrest other Guards
+    if plr.Team.Name == "Guards" then
+        return false
+    end
+
+	-- Can't arrest innocent Inmates
+    if plr.Team.Name == "Inmates" and not char:GetAttribute("Trespassing") then
+        return false
+    end
+	
+    -- If team check is disabled, anyone else is arrestable
+    if not settings.aatc then
+        return true
+    end
+
+    -- Check based on aatype setting
+    local ttname = plr.Team.Name
+    if settings.aatype == "Criminals" then
+        if ttname ~= "Criminals" then
+            return false
+        end
+    elseif settings.aatype == "Inmates" then
+        if ttname ~= "Inmates" then
+            return false
+        end
+    elseif settings.aatype == "Both" then
+        --
+    else
+        return false
+    end
+	
+    return true
+end
+
+RunService.Heartbeat:Connect(function()
+    local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+    if not settings.arrestaura  then return end
+		
+    for _, plr in Players:GetPlayers() do
+        if plr == LocalPlayer then
+			--
+		else
+        	local char = plr.Character
+        	if not char then
+				--
+			else
+				if table.find(aa_wl, plr.Name) then
+					--
+				else 
+					if not IsArrestable(plr) then
+						--
+					else
+						local hrp = char:FindFirstChild("HumanoidRootPart")
+        				local hum = char:FindFirstChild("Humanoid")
+        				if not hrp or not hum or hum.Health <= 0 then 
+							--
+						else
+        					if (root.Position - hrp.Position).Magnitude <= settings.arrestaura_radius then
+            					task.spawn(function()
+                					pcall(arrestRemote.InvokeServer, aremote, plr, 1)
+            					end)
+							end
+						end
+					end
+				end
+        	end
+		end
     end
 end)
 
