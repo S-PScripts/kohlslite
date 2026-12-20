@@ -1632,9 +1632,9 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
 					cftx = CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0)
 				end	
 				vehicleModel:PivotTo(cftx)
-				task.wait(0.05)
+				task.wait(0.2)
 				humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-				task.wait(0.05)
+				task.wait(0.2)
 				character:PivotTo(originalPivot)
 			end
 			driverSeat.AssemblyLinearVelocity = Vector3.zero
@@ -1714,9 +1714,9 @@ function vehiclespew(speaker, trd)
 		vehicleModel:PivotTo(CFrame.new(-306.715485, 84.2401199, 1984.13367, -0.802221119, 5.70582088e-08, -0.597027004, 4.81801123e-08, 1, 3.08312771e-08, 0.597027004, -4.0313255e-09, -0.802221119))
 	end
 
-	task.wait(0.05)
+	task.wait(0.2)
 	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-	task.wait(0.05)
+	task.wait(0.2)
 	character:PivotTo(meineoldcf)
 end
 
