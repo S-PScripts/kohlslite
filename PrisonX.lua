@@ -1313,11 +1313,16 @@ function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 	resetVelocity(seatPart)
 
 	local rwd = vehicleModel:FindFirstChild("RWD", true)
-	print("Vehicle model:", vehicleModel.Name, "| Found RWD:", rwd)
-
 	local originalParent = rwd and rwd.Parent
 
 	if rwd then
+		for _, desc in vehicleModel:GetDescendants() do
+			if desc:IsA("WeldConstraint") then
+				if desc.Part0 == rwd or desc.Part1 == rwd or (desc.Part0 and desc.Part0:IsDescendantOf(rwd)) or (desc.Part1 and desc.Part1:IsDescendantOf(rwd)) then
+					desc.Enabled = false
+				end
+			end
+		end
 		rwd.Parent = workspace
 	end
 
