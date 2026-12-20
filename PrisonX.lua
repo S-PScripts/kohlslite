@@ -144,7 +144,7 @@ local function notify(text, time)
     end)
 end
 
-local version = "v1.426"
+local version = "v1.427"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
@@ -1311,9 +1311,21 @@ end
 
 function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
 	resetVelocity(seatPart)
-	local targetCFrame = CFrame.new(destinationCFrame.Position + Vector3.new(0, 3, 0))
+
+	local rwd = vehicleModel:FindFirstChild("RWD")
+	local originalParent = rwd and rwd.Parent
+
+	if rwd then
+		rwd.Parent = workspace
+	end
+
+	local targetCFrame = destinationCFrame + Vector3.new(0, 3, 0)
 	local offsetFromSeat = seatPart.CFrame:ToObjectSpace(vehicleModel:GetPivot())
 	vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
+
+	if rwd then
+		rwd.Parent = originalParent
+	end
 end
 
 function spawnCar(speakerParts, mode, maxDistance, ignoreExisting)
