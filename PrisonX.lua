@@ -144,7 +144,7 @@ local function notify(text, time)
     end)
 end
 
-local version = "v1.425"
+local version = "v1.426"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
@@ -1076,20 +1076,20 @@ local function serverban(targetInput)
 		local alpha = math.clamp(dt * 25, 0, 1)
 		--local smoothedCFrame = wheel.CFrame:Lerp(predictedCFrame, alpha)
 
-		local actualDistance = (wheel.Position - currentTargetRoot.Position).Magnitude
-		local touchThreshold = (wheel.Size.Y / 2) + (currentTargetRoot.Size.Y / 2) + 0.5
+		local actualDistance = (seat.Position - currentTargetRoot.Position).Magnitude
+		local touchThreshold = (seat.Size.Y / 2) + (currentTargetRoot.Size.Y / 2) + 0.5
 
 		if actualDistance <= touchThreshold then
-			wheel.AssemblyAngularVelocity = Vector3.new(150000, 150000, 150000)
-			wheel.AssemblyLinearVelocity = Vector3.new(150000, 150000, 150000)
+			seat.AssemblyAngularVelocity = Vector3.new(150000, 150000, 150000)
+			seat.AssemblyLinearVelocity = Vector3.new(150000, 150000, 150000)
 		else
-			wheel.AssemblyAngularVelocity = Vector3.new(8000, 8000, 8000)
-			wheel.AssemblyLinearVelocity = Vector3.zero
+			seat.AssemblyAngularVelocity = Vector3.new(8000, 8000, 8000)
+			seat.AssemblyLinearVelocity = Vector3.zero
 		end
 
 		localRoot.CFrame = predictedCFrame * CFrame.new(0, -1.5, 0)
 		localRoot.AssemblyLinearVelocity = Vector3.zero
-		wheel.CFrame = predictedCFrame
+		seat.CFrame = predictedCFrame
 	end)
 end
 
