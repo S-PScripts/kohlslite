@@ -1401,16 +1401,36 @@ function dismount(humanoid)
 end
 
 function sitcar(speaker, args, targetPlayer, removeg)
-	local function call_end()
-		if removeg then
-			local humanoid = speaker.Character:FindFirstChildWhichIsA("Humanoid")
-			local bangAnim = Instance.new("Animation")
-			bangAnim.AnimationId = not r15(speaker) and "rbxassetid://148840371" or "rbxassetid://5918726674"
-			local bang = humanoid:LoadAnimation(bangAnim)
-			bang:Play(0.1, 1, 1)
-			task.wait()
-			bang:Stop()
+	local function playBangAnim(humanoid)
+		if not humanoid then return end
+
+		local bangAnim = Instance.new("Animation")
+		bangAnim.AnimationId = not r15(speaker)
+			and "rbxassetid://148840371"
+			or "rbxassetid://5918726674"
+
+		local bang = humanoid:LoadAnimation(bangAnim)
+		bangAnim:Destroy()
+
+		bang:Play(0.1, 1, 1)
+		task.wait()
+		bang:Stop()
+	end
+
+	local function triggerSeatSignal(seat, humanoid)
+		if not humanoid or not seat then return false end
+
+		if type(replicatesignal) == "function" then
+			local ok, signal = pcall(function()
+				return seat.RemoteCreateSeatWeld
+			end)
+
+			if ok and signal then
+				return pcall(replicatesignal, signal, humanoid)
+			end
 		end
+
+		return false
 	end
 
 	local speakerParts = getCharacterParts(speaker)
@@ -1442,44 +1462,76 @@ function sitcar(speaker, args, targetPlayer, removeg)
 		return sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
 	end
 	
-	local targetVehicle
-	local targetParts
-
 	if targetPlayer then
-		targetParts = getCharacterParts(targetPlayer)
+		local targetParts = getCharacterParts(targetPlayer)
 		
 		if not targetParts or not targetParts.seatPart then
 			notify(targetPlayer.Name .. " is not sitting in a vehicle.")
 			return
 		end
 
-		targetVehicle = getTopModel(targetParts.seatPart)
+		local targetVehicle = getTopModel(targetParts.seatPart)
 		if not targetVehicle or not targetVehicle:FindFirstChildWhichIsA("VehicleSeat", true) then
 			notify(targetPlayer.Name .. " is not in a valid vehicle.")
 			return
 		end
 
-		if not targetParts.seatPart:IsA("VehicleSeat") and removeg then
+		if not targetParts.seatPart:IsA("VehicleSeat") then
 			notify(targetPlayer.Name .. " is not in the driver's seat.")
 			return
 		end
+
+		if speakerParts.seatPart then
+			local speakerVehicle = getTopModel(speakerParts.seatPart)
+			if speakerVehicle ~= targetVehicle then
+				notify("You are already sitting in a different vehicle.")
+				return
+			elseif not speakerParts.seatPart:IsA("VehicleSeat") then
+				notify("You are already sitting in a passenger seat of " .. targetPlayer.Name .. "'s vehicle.")
+				return
+			end
+		end
+
+		local passengerSeat = findNearestSeat(speakerParts.rootPart, "passenger", maxDistance, targetVehicle)
+
+		if not passengerSeat then
+			notify("No empty passenger seats found in " .. targetPlayer.Name .. "'s vehicle.")
+			return
+		end
+
+		if triggerSeatSignal(passengerSeat, speakerParts.humanoid) then
+			if removeg then
+				playBangAnim(speakerParts.humanoid)
+			end
+			notify("Seated in " .. targetPlayer.Name .. "'s vehicle (" .. passengerSeat.Name .. ")!")
+			return
+		end
+
+		if sitInSeat(speakerParts, passengerSeat) then
+			if speakerParts.humanoid.SeatPart == passengerSeat then
+				notify("Seated in " .. targetPlayer.Name .. "'s vehicle (" .. passengerSeat.Name .. ")!")
+				if removeg then
+					playBangAnim(speakerParts.humanoid)
+				end
+			else
+				notify("Could not re-seat into the vehicle.")
+			end
+		else
+			notify("Could not sit in the seat (it may be locked or out of range).")
+		end
+
+		return
 	end
 
 	if speakerParts.seatPart then
-		local speakerVehicle = getTopModel(speakerParts.seatPart)
-		if targetVehicle and speakerVehicle == targetVehicle and targetParts.seatPart:IsA("VehicleSeat") then
-			call_end()
-			return
-		else
-			notify("You are already sitting in a seat.")
-			return
-		end
+		notify("You are already sitting in a seat.")
+		return
 	end
 
-	local nearestSeat = findNearestSeat(speakerParts.rootPart, mode, maxDistance, targetVehicle)
+	local nearestSeat = findNearestSeat(speakerParts.rootPart, mode, maxDistance, nil)
 	local wasSpawned = false
 
-	if not nearestSeat and not targetPlayer then
+	if not nearestSeat then
 		local originalPos = speakerParts.rootPart:GetPivot()
 		local spawnedSeat, err = spawnCar(speakerParts, mode, maxDistance)
 
@@ -1498,10 +1550,7 @@ function sitcar(speaker, args, targetPlayer, removeg)
 
 	if not nearestSeat then
 		local label = (mode == "any") and "vehicle" or mode
-		local locationText = targetPlayer
-			and ("in " .. targetPlayer.Name .. "'s vehicle.")
-			or ("within " .. maxDistance .. " studs.")
-		notify("No empty " .. label .. " seats found " .. locationText)
+		notify("No empty " .. label .. " seats found within " .. maxDistance .. " studs.")
 		return
 	end
 
@@ -1512,11 +1561,11 @@ function sitcar(speaker, args, targetPlayer, removeg)
 		end
 
 		if speakerParts.humanoid.SeatPart == nearestSeat then
-			local destination = targetPlayer
-				and (targetPlayer.Name .. "'s vehicle (" .. nearestSeat.Name .. ")")
-				or nearestSeat.Name
-			notify("Seated in " .. destination .. "!")
-			call_end()
+			notify("Seated in " .. nearestSeat.Name .. "!")
+			if removeg then
+				triggerSeatSignal(nearestSeat, speakerParts.humanoid)
+				playBangAnim(speakerParts.humanoid)
+			end
 		else
 			notify("Could not re-seat into the vehicle.")
 		end
