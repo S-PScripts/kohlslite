@@ -967,9 +967,11 @@ local function IsArrestable(plr)
 end
 
 RunService.Heartbeat:Connect(function()
+	pcall(sethiddenproperty, LocalPlayer, "SimulationRadius", 1000)
+	pcall(sethiddenproperty, LocalPlayer, "MaximumSimulationRadius", 1000)
     local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
     if not root then return end
-    if not settings.arrestaura  then return end
+    if not settings.arrestaura then return end
 		
     for _, plr in Players:GetPlayers() do
         if plr == LocalPlayer then
@@ -992,7 +994,7 @@ RunService.Heartbeat:Connect(function()
 						else
         					if (root.Position - hrp.Position).Magnitude <= settings.arrestaura_radius then
             					task.spawn(function()
-                					pcall(arrestRemote.InvokeServer, aremote, plr, 1)
+                					pcall(arrestRemote.InvokeServer, arrestRemote, plr, 1)
             					end)
 							end
 						end
