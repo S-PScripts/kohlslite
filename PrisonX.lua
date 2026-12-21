@@ -1645,6 +1645,7 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
     end
 
     local originalPivot = vehicleModel:GetPivot()
+	local originalCharacterPivot = character:GetPivot()
     local seatOffset = getSeatOffset(targetSeat)
 
     local function isSeated()
@@ -1673,7 +1674,7 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
 				task.wait(0.2)
 				humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 				task.wait(0.2)
-				character:PivotTo(originalPivot)
+				character:PivotTo(originalCharacterPivot)
 			end
 			driverSeat.AssemblyLinearVelocity = Vector3.zero
     		driverSeat.AssemblyAngularVelocity = Vector3.zero
