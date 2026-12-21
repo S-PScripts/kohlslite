@@ -1276,17 +1276,34 @@ function findNearestSeat(rootPart, mode, maxDistance, targetVehicle)
 end
 
 function sitInSeat(speakerParts, seat)
-	local timeout = tick() + 2
-	repeat
-		resetVelocity(speakerParts.rootPart)
-		speakerParts.character:PivotTo(seat.CFrame * CFrame.new(0, 1.5, 0))
-		pcall(function()
-			seat:Sit(speakerParts.humanoid)
-		end)
-		task.wait()
-	until speakerParts.humanoid.SeatPart == seat or tick() >= timeout or speakerParts.humanoid.Health <= 0
+	if not seat or not seat:IsA("VehicleSeat") then
+		return false
+	end
 
-	return speakerParts.humanoid.SeatPart == seat
+	local humanoid = speakerParts.humanoid
+	local character = speakerParts.character
+	local timeout = tick() + 2
+
+	repeat
+		if humanoid.SeatPart and humanoid.SeatPart ~= seat then
+			humanoid.Sit = false
+			task.wait()
+		end
+
+		resetVelocity(speakerParts.rootPart)
+		character:PivotTo(seat.CFrame * CFrame.new(0, 1.5, 0))
+
+		pcall(function()
+			seat:Sit(humanoid)
+		end)
+
+		task.wait()
+	until humanoid.SeatPart == seat
+		or (humanoid.SeatPart ~= nil and humanoid.SeatPart:IsA("Seat") and humanoid.SeatPart ~= seat)
+		or tick() >= timeout
+		or humanoid.Health <= 0
+
+	return humanoid.SeatPart == seat
 end
 
 function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
