@@ -1446,10 +1446,6 @@ function sitcar(speaker, args, targetPlayer, removeg)
 
 	if targetPlayer then
 		targetParts = getCharacterParts(targetPlayer)
-		print("Target:", targetPlayer.Name)
-print("Humanoid:", targetParts and targetParts.humanoid)
-print("SeatPart:", targetParts and targetParts.seatPart)
-print("Sit:", targetParts and targetParts.humanoid and targetParts.humanoid.Sit)
 		
 		if not targetParts or not targetParts.seatPart then
 			notify(targetPlayer.Name .. " is not sitting in a vehicle.")
