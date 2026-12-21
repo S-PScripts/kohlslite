@@ -123,7 +123,7 @@ local settings = {
 	-- Trespassing/Hostile Inmate detector
 	htdetect = true,
 
-	-- Prevent sitting
+	-- Prevent sitting (prevents kick)
 	antisit = false,
 	
 	-- Old gun sounds
@@ -1148,10 +1148,6 @@ end
 
 Humanoid.Seated:Connect(function(sittingActive, seatPart)
     isSitting = sittingActive
-
-    if sittingActive then
-        print("Seated:", seatPart, seatPart and seatPart.ClassName)
-    end
 
     if sittingActive and settings.antisit then
         task.defer(function()
