@@ -1367,6 +1367,31 @@ function spawnCar(speakerParts, mode, maxDistance, ignoreExisting)
 	return seat, nil
 end
 
+function vgoto(speaker, player)
+    local character = speaker.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local seat = humanoid and humanoid.SeatPart
+
+    if not seat or not seat:IsA("VehicleSeat") then
+        return
+    end
+
+    local vehicleModel = seat:FindFirstAncestorOfClass("Model")
+    if not vehicleModel then return end
+
+    local targetCharacter = player and player.Character
+    local root = targetCharacter and getRoot(targetCharacter)
+    if not root then return end
+
+    seat.AssemblyLinearVelocity = Vector3.zero
+    seat.AssemblyAngularVelocity = Vector3.zero
+
+    local targetCFrame = CFrame.new(root:GetPivot().Position + Vector3.new(0, 3, 0))
+    local offsetFromSeat = seat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
+
+    vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
+end
+
 function sitcar(speaker, args, targetPlayer, removeg)
 	local function call_end()
 		if removeg then
