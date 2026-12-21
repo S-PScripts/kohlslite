@@ -1146,19 +1146,18 @@ function speedSwitch(scr, tz)
 	end)
 end
 
-----------------------------------------------------------------------------------------
-local MAX_SPEED = 100
-local isSitting = false
+Humanoid.Seated:Connect(function(sittingActive, seatPart)
+    isSitting = sittingActive
 
--- Anti-sit
-Humanoid.Seated:Connect(function(sittingActive)
-	isSitting = sittingActive
+    if sittingActive then
+        print("Seated:", seatPart, seatPart and seatPart.ClassName)
+    end
 
-	if sittingActive and settings.antisit then
-		task.defer(function()
-			Humanoid.Sit = false
-		end)
-	end
+    if sittingActive and settings.antisit then
+        task.defer(function()
+            Humanoid.Sit = false
+        end)
+    end
 end)
 
 -- Velocity limit
