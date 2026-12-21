@@ -967,8 +967,9 @@ local function IsArrestable(plr)
 end
 
 RunService.Heartbeat:Connect(function()
-	pcall(sethiddenproperty, LocalPlayer, "SimulationRadius", 1000)
-	pcall(sethiddenproperty, LocalPlayer, "MaximumSimulationRadius", 1000)
+	if setsimulationradius then setsimulationradius(1e9, 1e9) end
+	pcall(sethiddenproperty, LocalPlayer, "SimulationRadius", 1e9)
+	pcall(sethiddenproperty, LocalPlayer, "MaximumSimulationRadius", 1e9)
     local root = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
     if not root then return end
     if not settings.arrestaura then return end
