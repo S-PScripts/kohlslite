@@ -1160,6 +1160,7 @@ Humanoid.Seated:Connect(function(sittingActive, seatPart)
     end
 end)
 
+MAX_SPEED = 100
 -- Velocity limit
 RunService.Heartbeat:Connect(function()
 	if HumanoidRootPart and not isSitting then
