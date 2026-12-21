@@ -1445,6 +1445,10 @@ function sitcar(speaker, args, targetPlayer, removeg)
 	local targetParts
 
 	if targetPlayer then
+		print("Target:", targetPlayer.Name)
+print("Humanoid:", targetParts and targetParts.humanoid)
+print("SeatPart:", targetParts and targetParts.seatPart)
+print("Sit:", targetParts and targetParts.humanoid and targetParts.humanoid.Sit)
 		targetParts = getCharacterParts(targetPlayer)
 
 		if not targetParts or not targetParts.seatPart then
