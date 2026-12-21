@@ -1370,26 +1370,20 @@ end
 function vgoto(speaker, player)
     local character = speaker.Character
     local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    local seat = humanoid and humanoid.SeatPart
+    local seatPart = humanoid and humanoid.SeatPart
 
-    if not seat or not seat:IsA("VehicleSeat") then
-        return
-    end
+    if not seatPart or not seatPart:IsA("VehicleSeat") then return end
 
-    local vehicleModel = seat:FindFirstAncestorOfClass("Model")
+    local vehicleModel = getTopModel(seatPart)
     if not vehicleModel then return end
 
     local targetCharacter = player and player.Character
-    local root = targetCharacter and getRoot(targetCharacter)
-    if not root then return end
+    local targetRoot = targetCharacter and getRoot(targetCharacter)
+    if not targetRoot then return end
 
-    seat.AssemblyLinearVelocity = Vector3.zero
-    seat.AssemblyAngularVelocity = Vector3.zero
+    local targetCFrame = CFrame.new(targetRoot.Position + Vector3.new(0, 3, 0))
 
-    local targetCFrame = CFrame.new(root:GetPivot().Position + Vector3.new(0, 3, 0))
-    local offsetFromSeat = seat.CFrame:ToObjectSpace(vehicleModel:GetPivot())
-
-    vehicleModel:PivotTo(targetCFrame * offsetFromSeat)
+    moveVehicleToCFrame(seatPart, vehicleModel, targetCFrame)
 end
 
 function sitcar(speaker, args, targetPlayer, removeg)
