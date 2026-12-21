@@ -1111,39 +1111,35 @@ end
 ----------------------------------------------------------------------------------------
 
 -- speed changer
-local tms = 100
 local accelRate = 3
 local newspcon
 
 function speedSwitch(scr, tz)
-	local targetMaxSpeed = scr
-	if newspcon then 
-		newspcon:Disconnect() 
-		newspcon = nil 
+	if newspcon then
+		newspcon:Disconnect()
+		newspcon = nil
 	end
+
 	if not tz then return end
 
 	newspcon = RunService.Heartbeat:Connect(function(dt)
-		local targetMaxSpeed = scr
 		local char = LocalPlayer.Character
 		local hum = char and char:FindFirstChildWhichIsA("Humanoid")
 		local seat = hum and hum.SeatPart
 
-		if seat and seat:IsA("VehicleSeat") then
-			local root = seat.AssemblyRootPart or seat
-			local currentVel = root.AssemblyLinearVelocity
-			local forwardDir = seat.CFrame.LookVector
-			local forwardSpeed = currentVel:Dot(forwardDir)
+		if not (seat and seat:IsA("VehicleSeat")) then return end
 
-			if seat.ThrottleFloat > 0 and forwardSpeed > 2 and forwardSpeed < targetMaxSpeed then
-				local alpha = 1 - math.exp(-accelRate * dt)
-				local speedDiff = (targetMaxSpeed - forwardSpeed) * seat.ThrottleFloat
-				local boost = forwardDir * (speedDiff * alpha)
-				
-				local downforce = Vector3.new(0, -0.5 * (forwardSpeed / targetMaxSpeed), 0)
-				
-				root.AssemblyLinearVelocity = currentVel + boost + downforce
-			end
+		local root = seat.AssemblyRootPart or seat
+		local currentVel = root.AssemblyLinearVelocity
+		local forwardDir = seat.CFrame.LookVector
+		local forwardSpeed = currentVel:Dot(forwardDir)
+
+		if seat.ThrottleFloat > 0 and forwardSpeed > 2 and forwardSpeed < scr then
+			local alpha = 1 - math.exp(-accelRate * dt)
+			local boost = forwardDir * ((scr - forwardSpeed) * seat.ThrottleFloat * alpha)
+			local downforce = Vector3.new(0, -0.5 * (forwardSpeed / scr), 0)
+
+			root.AssemblyLinearVelocity = currentVel + boost + downforce
 		end
 	end)
 end
@@ -1153,15 +1149,14 @@ local MAX_SPEED = 100
 local isSitting = false
 
 -- Anti-sit
-Humanoid.Seated:Connect(function(sittingActive, seatPart)
+Humanoid.Seated:Connect(function(sittingActive)
+	isSitting = sittingActive
+
 	if sittingActive and settings.antisit then
 		task.defer(function()
 			Humanoid.Sit = false
 		end)
-		return
 	end
-	
-	isSitting = sittingActive
 end)
 
 -- Velocity limit
@@ -1200,6 +1195,8 @@ function getRoot(char)
 end
 
 function getTopModel(instance)
+	if not instance then return nil end
+
 	local model = instance:FindFirstAncestorWhichIsA("Model")
 	while model and model.Parent and model.Parent ~= workspace and model.Parent:IsA("Model") do
 		model = model.Parent
@@ -1263,11 +1260,14 @@ function findNearestSeat(rootPart, mode, maxDistance, targetVehicle)
 
 		if validMatch then
 			local dist = (desc.Position - rootPart.Position).Magnitude
-			local weightedDist = (mode == "any" and isDriverSeat) and (dist * 0.8) or dist
 
-			if weightedDist < shortestDist then
-				shortestDist = weightedDist
-				nearestSeat = desc
+			if targetVehicle or dist <= maxDistance then
+				local weightedDist = (mode == "any" and isDriverSeat) and (dist * 0.8) or dist
+
+				if weightedDist < shortestDist then
+					shortestDist = weightedDist
+					nearestSeat = desc
+				end
 			end
 		end
 	end
@@ -1369,22 +1369,30 @@ function spawnCar(speakerParts, mode, maxDistance, ignoreExisting)
 end
 
 function vgoto(speaker, player)
-    local character = speaker.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    local seatPart = humanoid and humanoid.SeatPart
+	local speakerParts = getCharacterParts(speaker)
+	local targetParts = getCharacterParts(player)
 
-    if not seatPart or not seatPart:IsA("VehicleSeat") then return end
+	local seat = speakerParts and speakerParts.seatPart
+	local targetRoot = targetParts and targetParts.rootPart
 
-    local vehicleModel = getTopModel(seatPart)
-    if not vehicleModel then return end
+	if not seat or not seat:IsA("VehicleSeat") or not targetRoot then return end
 
-    local targetCharacter = player and player.Character
-    local targetRoot = targetCharacter and getRoot(targetCharacter)
-    if not targetRoot then return end
+	local vehicleModel = getTopModel(seat)
+	if not vehicleModel then return end
 
-    local targetCFrame = CFrame.new(targetRoot.Position + Vector3.new(0, 3, 0))
+	moveVehicleToCFrame(seat, vehicleModel, CFrame.new(targetRoot.Position + Vector3.new(0, 3, 0)))
+end
 
-    moveVehicleToCFrame(seatPart, vehicleModel, targetCFrame)
+function dismount(humanoid)
+	task.wait(0.15)
+	humanoid.Sit = false
+	humanoid.Jump = true
+
+	local timeout = tick() + 1
+	repeat task.wait()
+	until humanoid.SeatPart == nil or tick() >= timeout
+
+	task.wait(0.25)
 end
 
 function sitcar(speaker, args, targetPlayer, removeg)
@@ -1429,9 +1437,12 @@ function sitcar(speaker, args, targetPlayer, removeg)
 		return sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
 	end
 	
-	local targetVehicle = nil
+	local targetVehicle
+	local targetParts
+
 	if targetPlayer then
-		local targetParts = getCharacterParts(targetPlayer)
+		targetParts = getCharacterParts(targetPlayer)
+
 		if not targetParts or not targetParts.seatPart then
 			notify(targetPlayer.Name .. " is not sitting in a vehicle.")
 			return
@@ -1451,7 +1462,7 @@ function sitcar(speaker, args, targetPlayer, removeg)
 
 	if speakerParts.seatPart then
 		local speakerVehicle = getTopModel(speakerParts.seatPart)
-		if targetVehicle and speakerVehicle == targetVehicle and targetPlayer and getCharacterParts(targetPlayer).seatPart:IsA("VehicleSeat") then
+		if targetVehicle and speakerVehicle == targetVehicle and targetParts.seatPart:IsA("VehicleSeat") then
 			call_end()
 			return
 		else
@@ -1491,16 +1502,7 @@ function sitcar(speaker, args, targetPlayer, removeg)
 
 	if sitInSeat(speakerParts, nearestSeat) then
 		if wasSpawned or mode == "driver" then
-			task.wait(0.15)
-			speakerParts.humanoid.Sit = false
-			speakerParts.humanoid.Jump = true
-
-			local timeout = tick() + 1
-			repeat
-				task.wait()
-			until speakerParts.humanoid.SeatPart == nil or tick() >= timeout
-
-			task.wait(0.25)
+			dismount(speakerParts.humanoid)
 			sitInSeat(speakerParts, nearestSeat)
 		end
 
@@ -1519,20 +1521,25 @@ function sitcar(speaker, args, targetPlayer, removeg)
 end
 
 function bringcar(speaker, forceSpawn)
-	local function runBringOnce(targetSeat)
-		local speakerParts = getCharacterParts(speaker)
-		if not speakerParts or not speakerParts.humanoid or not speakerParts.rootPart then return nil end
+	local speakerParts = getCharacterParts(speaker)
+	if not speakerParts or not speakerParts.humanoid or not speakerParts.rootPart then return end
 
+	if speakerParts.seatPart then
+		notify("You are already sitting in a vehicle.")
+		return
+	end
+
+	local function runBringOnce(targetSeat)
 		local originalPos = speakerParts.rootPart:GetPivot()
-		local maxDistance = 10000
 		local seat = targetSeat
 
 		if not seat and not forceSpawn then
-			seat = findNearestSeat(speakerParts.rootPart, "driver", maxDistance, nil)
+			seat = findNearestSeat(speakerParts.rootPart, "driver", 10000)
 		end
 
 		if not seat then
-			local spawnedSeat, err = spawnCar(speakerParts, "driver", maxDistance, forceSpawn == true)
+			local spawnedSeat, err = spawnCar(speakerParts, "driver", 10000, forceSpawn == true)
+
 			if err == "missing_spawner" then
 				notify(forceSpawn and "Car Spawner could not be found." or "No cars available and Car Spawner could not be found.")
 				return nil
@@ -1541,6 +1548,7 @@ function bringcar(speaker, forceSpawn)
 				notify(forceSpawn and "Failed to spawn a new vehicle." or "Failed to find or spawn a vehicle.")
 				return nil
 			end
+
 			seat = spawnedSeat
 		end
 
@@ -1555,27 +1563,10 @@ function bringcar(speaker, forceSpawn)
 		return nil
 	end
 
-	local speakerParts = getCharacterParts(speaker)
-	if not speakerParts or not speakerParts.humanoid or not speakerParts.rootPart then return end
-
-	if speakerParts.seatPart then
-		notify("You are already sitting in a vehicle.")
-		return
-	end
-
 	local broughtSeat = runBringOnce(nil)
 	if not broughtSeat then return end
 
-	task.wait(0.15)
-	speakerParts.humanoid.Sit = false
-	speakerParts.humanoid.Jump = true
-
-	local timeout = tick() + 1
-	repeat
-		task.wait()
-	until speakerParts.humanoid.SeatPart == nil or tick() >= timeout
-
-	task.wait(0.25)
+	dismount(speakerParts.humanoid)
 
 	if runBringOnce(broughtSeat) then
 		notify(forceSpawn and "Spawned and brought vehicle to your location!" or "Brought vehicle to your location!")
@@ -1585,9 +1576,8 @@ end
 function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
     local character = speakerParts.character
     local humanoid = speakerParts.humanoid
-    local rootPart = speakerParts.rootPart
-
-    if not character or not humanoid or not rootPart then return false end
+	
+    if not character or not humanoid or not speakerParts.rootPart then return false end
 
     local driverSeat = humanoid.SeatPart
     if not driverSeat or not driverSeat:IsA("VehicleSeat") then
@@ -1595,12 +1585,7 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
         return false
     end
 
-    local vehicleModel = driverSeat:FindFirstAncestorWhichIsA("Model")
-    while vehicleModel and vehicleModel.Parent
-        and vehicleModel.Parent ~= workspace
-        and vehicleModel.Parent:IsA("Model") do
-        vehicleModel = vehicleModel.Parent
-    end
+    local vehicleModel = getTopModel(driverSeat)
 
     if not vehicleModel then
         notify("Could not find a valid vehicle.")
@@ -1651,17 +1636,17 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
         task.wait()
 
         if isSeated() then
-			if targetPassenger == "bring" then 
+			if targetPassenger == "bring" then
 				vehicleModel:PivotTo(originalPivot)
 			elseif targetPassenger ~= true then
 				local cftx
+
 				if targetPassenger == "trap" then
 					cftx = CFrame.new(-306.715485, 84.2401199, 1984.13367, -0.802221119, 5.70582088e-08, -0.597027004, 4.81801123e-08, 1, 3.08312771e-08, 0.597027004, -4.0313255e-09, -0.802221119)
-					moveVehicleToCFrame(driverSeat, vehicleModel, cftx)
-				end
-				if targetPassenger == "kill" then
+				elseif targetPassenger == "kill" then
 					cftx = CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0)
-				end	
+				end
+
 				vehicleModel:PivotTo(cftx)
 				task.wait(0.2)
 				humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
@@ -1693,10 +1678,6 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
         local predictedPos = targetRoot.Position
             + Vector3.new(velocity.X * 0.1, -0.3, velocity.Z * 0.1)
 
-		local velocity = targetRoot.AssemblyLinearVelocity
-		local predictedPos = targetRoot.Position
-    	+ Vector3.new(velocity.X * 0.1, -0.3, velocity.Z * 0.1)
-
 		local _, yaw, _ = targetRoot.CFrame:ToOrientation()
 		local targetSeatCFrame = CFrame.new(predictedPos) * CFrame.Angles(0, yaw, 0)
 
@@ -1716,31 +1697,27 @@ function sitTargetAsPassenger(speakerParts, targetPlayer, targetPassenger)
 end
 
 function vehiclespew(speaker, trd)
-    local character = speaker.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local meineoldcf = character:FindFirstChild("HumanoidRootPart").CFrame
-    local seat = humanoid and humanoid.SeatPart
+	local speakerParts = getCharacterParts(speaker)
+	if not speakerParts or not speakerParts.humanoid or not speakerParts.rootPart then return end
 
-    if not seat or not seat:IsA("VehicleSeat") then
-        notify("You need to be driving a vehicle.")
-        return
-    end
+	local humanoid = speakerParts.humanoid
+	local seat = speakerParts.seatPart
 
-    local vehicleModel = seat:FindFirstAncestorWhichIsA("Model")
+	if not seat or not seat:IsA("VehicleSeat") then
+		notify("You need to be driving a vehicle.")
+		return
+	end
 
-    while vehicleModel and vehicleModel.Parent
-        and vehicleModel.Parent:IsA("Model")
-        and vehicleModel.Parent ~= workspace do
-        vehicleModel = vehicleModel.Parent
-    end
+	local vehicleModel = getTopModel(seat)
+	if not vehicleModel then
+		notify("Could not find your vehicle.")
+		return
+	end
 
-    if not vehicleModel then
-        notify("Could not find your vehicle.")
-        return
-    end
-
+	local oldPivot = speakerParts.character:GetPivot()
+	
 	if trd == "void" then
-    	vehicleModel:PivotTo(CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0))
+		vehicleModel:PivotTo(CFrame.new(0, workspace.FallenPartsDestroyHeight - 100, 0))
 	elseif trd == "trap" then
 		local cftx = CFrame.new(-306.715485, 84.2401199, 1984.13367, -0.802221119, 5.70582088e-08, -0.597027004, 4.81801123e-08, 1, 3.08312771e-08, 0.597027004, -4.0313255e-09, -0.802221119)
 		moveVehicleToCFrame(seat, vehicleModel, cftx)
@@ -1749,7 +1726,7 @@ function vehiclespew(speaker, trd)
 	task.wait(0.2)
 	humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
 	task.wait(0.2)
-	character:PivotTo(meineoldcf)
+	speakerParts.character:PivotTo(oldPivot)
 end
 
 local vtpwalking = nil
@@ -1769,7 +1746,7 @@ function startVtpwalk(speaker, speed)
 		local seat = humanoid and humanoid.SeatPart
 
 		if not (character and humanoid and humanoid.Parent) then
-			if vtpwalking then vtpwalking:Disconnect() end
+			if vtpwalking then vtpwalking:Disconnect() vtpwalking = nil end
 			return
 		end
 
