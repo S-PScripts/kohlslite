@@ -1938,7 +1938,7 @@ function die()
 end
 
 function piss(wspeed, jpower)
-	task.wait(3)
+	task.wait(4)
 	LocalPlayer.Character:WaitForChild("Humanoid").WalkSpeed = wspeed -- W SPEED? :O
 	LocalPlayer.Character:WaitForChild("Humanoid").JumpPower = jpower
 end
