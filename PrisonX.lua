@@ -1264,33 +1264,33 @@ function findNearestSeat(rootPart, mode, maxDistance, targetVehicle)
 end
 
 function sitInSeat(speakerParts, seat)
-	if not seat or not seat:IsA("VehicleSeat") then
-		return false
-	end
+    if not seat or (not seat:IsA("Seat") and not seat:IsA("VehicleSeat")) then
+        return false
+    end
 
-	local humanoid = speakerParts.humanoid
-	local character = speakerParts.character
-	local timeout = tick() + 2
+    local humanoid = speakerParts.humanoid
+    local character = speakerParts.character
+    local timeout = tick() + 2
 
-	repeat
-		if humanoid.SeatPart and humanoid.SeatPart ~= seat then
-			humanoid.Sit = false
-			task.wait()
-		end
+    repeat
+        if humanoid.SeatPart and humanoid.SeatPart ~= seat then
+            humanoid.Sit = false
+            task.wait()
+        end
 
-		resetVelocity(speakerParts.rootPart)
-		character:PivotTo(seat.CFrame * CFrame.new(0, 1.5, 0))
+        resetVelocity(speakerParts.rootPart)
+        character:PivotTo(seat.CFrame * CFrame.new(0, 1.5, 0))
 
-		pcall(function()
-			seat:Sit(humanoid)
-		end)
+        pcall(function()
+            seat:Sit(humanoid)
+        end)
 
-		task.wait()
-	until humanoid.SeatPart == seat
-    or tick() >= timeout
-    or humanoid.Health <= 0
+        task.wait()
+    until humanoid.SeatPart == seat
+        or tick() >= timeout
+        or humanoid.Health <= 0
 
-	return humanoid.SeatPart == seat
+    return humanoid.SeatPart == seat
 end
 
 function moveVehicleToCFrame(seatPart, vehicleModel, destinationCFrame)
@@ -1445,12 +1445,12 @@ function sitcar(speaker, args, targetPlayer, removeg)
 	local targetParts
 
 	if targetPlayer then
+		targetParts = getCharacterParts(targetPlayer)
 		print("Target:", targetPlayer.Name)
 print("Humanoid:", targetParts and targetParts.humanoid)
 print("SeatPart:", targetParts and targetParts.seatPart)
 print("Sit:", targetParts and targetParts.humanoid and targetParts.humanoid.Sit)
-		targetParts = getCharacterParts(targetPlayer)
-
+		
 		if not targetParts or not targetParts.seatPart then
 			notify(targetPlayer.Name .. " is not sitting in a vehicle.")
 			return
