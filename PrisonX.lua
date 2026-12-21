@@ -1301,9 +1301,8 @@ function sitInSeat(speakerParts, seat)
 
 		task.wait()
 	until humanoid.SeatPart == seat
-		or (humanoid.SeatPart ~= nil and humanoid.SeatPart:IsA("Seat") and humanoid.SeatPart ~= seat)
-		or tick() >= timeout
-		or humanoid.Health <= 0
+    or tick() >= timeout
+    or humanoid.Health <= 0
 
 	return humanoid.SeatPart == seat
 end
