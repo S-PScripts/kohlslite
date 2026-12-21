@@ -1,6 +1,7 @@
 -- PrisonX v1.45 by TS2021 [OPEN-SOURCE]
 -- Not updated constantly
 -- This is definitely not the best PL script, but it's okay enough
+-- if i had a working computer i would rewrite this
 
 --[[
 Features: This script also uses RAYFIELD UI (https://github.com/SiriusSoftwareLtd/Rayfield/)
@@ -2501,6 +2502,7 @@ LocalPlayer.CharacterAdded:Connect(function(char)
 	end
 
 	if settings.reback and settings.autoguns == false then
+		repeat task.wait() until not char:FindFirstChildOfClass("ForceField")
 		if CONTI and deapos then
 			task.wait(0.1)
 			tpto(deapos)
@@ -2536,6 +2538,7 @@ RunService.Heartbeat:Connect(function()
 	
     -- Auto guns
     if settings.autoguns and tring == false then
+		repeat task.wait() until not LocalPlayer.Character:FindFirstChildOfClass("ForceField")
 		tring = true
 
 		local localOldHRP
