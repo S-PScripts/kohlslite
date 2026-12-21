@@ -1530,20 +1530,28 @@ function bringcar(speaker, forceSpawn)
 	end
 
 	local function runBringOnce(targetSeat)
+		local speakerParts = getCharacterParts(speaker)
+		if not speakerParts or not speakerParts.humanoid or not speakerParts.rootPart then return nil end
+
 		local originalPos = speakerParts.rootPart:GetPivot()
+		local maxDistance = 10000
 		local seat = targetSeat
 
+		if seat and not seat:IsA("VehicleSeat") then
+			seat = nil
+		end
+
 		if not seat and not forceSpawn then
-			seat = findNearestSeat(speakerParts.rootPart, "driver", 10000)
+			seat = findNearestSeat(speakerParts.rootPart, "driver", maxDistance, nil)
 		end
 
 		if not seat then
-			local spawnedSeat, err = spawnCar(speakerParts, "driver", 10000, forceSpawn == true)
+			local spawnedSeat, err = spawnCar(speakerParts, "driver", maxDistance, forceSpawn == true)
 
 			if err == "missing_spawner" then
 				notify(forceSpawn and "Car Spawner could not be found." or "No cars available and Car Spawner could not be found.")
 				return nil
-			elseif not spawnedSeat then
+			elseif not spawnedSeat or not spawnedSeat:IsA("VehicleSeat") then
 				speakerParts.character:PivotTo(originalPos)
 				notify(forceSpawn and "Failed to spawn a new vehicle." or "Failed to find or spawn a vehicle.")
 				return nil
@@ -1552,7 +1560,14 @@ function bringcar(speaker, forceSpawn)
 			seat = spawnedSeat
 		end
 
+		if not seat:IsA("VehicleSeat") then return nil end
+
 		if sitInSeat(speakerParts, seat) then
+			if speakerParts.humanoid.SeatPart ~= seat
+				or not speakerParts.humanoid.SeatPart:IsA("VehicleSeat") then
+				return nil
+			end
+
 			local vehicleModel = getTopModel(seat)
 			if vehicleModel then
 				moveVehicleToCFrame(seat, vehicleModel, originalPos)
@@ -1566,7 +1581,10 @@ function bringcar(speaker, forceSpawn)
 	local broughtSeat = runBringOnce(nil)
 	if not broughtSeat then return end
 
-	dismount(speakerParts.humanoid)
+	local currentParts = getCharacterParts(speaker)
+	if not currentParts then return end
+
+	dismount(currentParts.humanoid)
 
 	if runBringOnce(broughtSeat) then
 		notify(forceSpawn and "Spawned and brought vehicle to your location!" or "Brought vehicle to your location!")
