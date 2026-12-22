@@ -1,4 +1,4 @@
--- PrisonX v1.45 by TS2021 [OPEN-SOURCE]
+-- PrisonX v1.5 by TS2021 [OPEN-SOURCE]
 -- Not updated constantly
 -- This is definitely not the best PL script, but it's okay enough
 -- if i had a working computer i would rewrite this
@@ -173,7 +173,7 @@ local function notify(text, time)
     end)
 end
 
-local version = "v1.45"
+local version = "v1.5"
 
 -- GUI Setup
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
@@ -2562,7 +2562,12 @@ LocalPlayer.CharacterAdded:Connect(function(char)
 	end
 
 	if settings.reback and settings.autoguns == false then
-		repeat task.wait() until not char:FindFirstChildOfClass("ForceField")
+    	local ff = char:WaitForChild("ForceField", 5)
+
+    	if ff then
+        	repeat task.wait() until not ff.Parent
+    	end
+			
 		if CONTI and deapos then
 			task.wait(0.1)
 			tpto(deapos)
@@ -2598,7 +2603,12 @@ RunService.Heartbeat:Connect(function()
 	
     -- Auto guns
     if settings.autoguns and tring == false then
-		repeat task.wait() until not LocalPlayer.Character:FindFirstChildOfClass("ForceField")
+    	local ff = char:WaitForChild("ForceField", 5)
+
+    	if ff then
+        	repeat task.wait() until not ff.Parent
+    	end
+		
 		tring = true
 
 		local localOldHRP
